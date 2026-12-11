@@ -2,7 +2,7 @@
 
 const scope = self.registration.scope;
 const cachePrefix = 'spses-heroes|' + scope + '|';
-const cacheName = cachePrefix + 'v1';
+const cacheName = cachePrefix + 'v2';
 const entry = new URL('index.html', scope).href;
 const files = [
   'index.html', 'game.css', 'game.js', 'install.js', 'manifest.webmanifest',

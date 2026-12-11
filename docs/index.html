@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SPSES Heroes V7 • Classroom Arcade &amp; Team Race</title>
+<title>SPSES Heroes V7.1 • Classroom Arcade &amp; Team Race</title>
 <meta name="theme-color" content="#080b18">
 <meta name="description" content="Play the SPSES Heroes basketball quiz, free shoot, and classroom team race.">
 <link rel="icon" type="image/png" href="./icons/app-192.png">
@@ -43,7 +43,7 @@
       <button type="button" class="iconbtn" id="sound" title="Mute sound" aria-label="Mute sound">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3zM16 9a4 4 0 0 1 0 6M19 5a9 9 0 0 1 0 14"/></svg>
       </button>
-      <button type="button" class="iconbtn" id="full" title="Full screen" aria-label="Full screen">
+      <button type="button" class="iconbtn" id="full" title="Full screen (F)" aria-label="Full screen (F)" aria-pressed="false">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg>
       </button>
       <button type="button" class="iconbtn" id="reset" title="Restart game" aria-label="Restart game">
@@ -95,6 +95,13 @@
           <div class="camIdle" id="camIdle">🏀<small>CAMERA OFF</small></div>
           <video id="video" muted playsinline hidden></video>
           <canvas id="landmarks" width="320" height="240"></canvas>
+          <div class="court-camera-tools" role="group" aria-label="Full-screen controls">
+            <button type="button" id="courtCamera" aria-label="Turn camera on" title="Turn camera on"></button>
+            <button type="button" id="courtPause" aria-label="Pause game" title="Pause game">Ⅱ</button>
+            <button type="button" id="courtExit" aria-label="Exit full screen" title="Exit full screen (Esc)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8h5V3m13 5h-5V3M8 21v-5H3m13 5v-5h5"/></svg>
+            </button>
+          </div>
         </div>
         <div id="camStatus" role="status">CAMERA OFF</div>
         <button type="button" class="camLockBtn" id="frontLockBtn" aria-pressed="true" title="Locks onto the closest person in front and ignores people in the back or sides">🔒 FRONT LOCK: ON</button>
@@ -103,6 +110,8 @@
 
     <section class="arena">
       <canvas id="court" tabindex="0" width="1280" height="600" aria-label="Basketball court with answer hoops"></canvas>
+      <canvas id="shootMeter" width="202" height="504" role="img" aria-label="Shooting power bar. Release in the green zone."></canvas>
+      <span id="courtTimer" aria-hidden="true" hidden></span>
       <div class="toast" id="toast" hidden></div>
       <div class="timeoutX" id="timeoutX" hidden aria-live="assertive">
         <div class="timeoutX-box">
@@ -176,7 +185,7 @@
   <!-- Home Menu Modal -->
   <div id="homeMenu" class="modal homeMenu" role="dialog" aria-label="Home menu" aria-modal="true" hidden>
     <div class="panel">
-      <div class="eyebrow">CLASSROOM BASKETBALL • V7</div>
+      <div class="eyebrow">CLASSROOM BASKETBALL • V7.1</div>
       <h2>Choose your game mode</h2>
       <p>Symmetric quick-release gestures, rim-bounce misses, streak fire bonuses, and team stopwatch races!</p>
       <div class="homeModes">
@@ -197,7 +206,7 @@
         </button>
       </div>
       <button type="button" id="installApp" hidden>Install SPSES Heroes</button>
-      <p class="homeTip"><kbd>SPACE</kbd> / Tap to Start or Pause &nbsp; • &nbsp; <kbd>A</kbd>/<kbd>B</kbd> or <kbd>←</kbd><kbd>→</kbd> Aim &nbsp; • &nbsp; <kbd>ENTER</kbd> Shoot</p>
+      <p class="homeTip"><kbd>SPACE</kbd> Start / Pause &nbsp; • &nbsp; <kbd>A</kbd>/<kbd>B</kbd> Aim &nbsp; • &nbsp; <kbd>ENTER</kbd> Shoot &nbsp; • &nbsp; <kbd>F</kbd> Full screen</p>
     </div>
   </div>
 

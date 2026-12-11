@@ -891,3 +891,77 @@ button.danger:hover:not(:disabled){background:linear-gradient(180deg,#7c1d38,#4b
 }
 
 #installApp{margin-top:14px}
+
+.court-camera-tools,#courtTimer,#shootMeter{display:none}
+.shell.court-view{
+  position:fixed;inset:0;z-index:1;
+  width:100%;height:100%;height:100dvh;min-height:0;
+  display:block;overflow:hidden;padding:0;background:#070a14;
+}
+.court-view .top,.court-view .controls,.court-view .hint,.court-view .status,
+.court-view .side-art-wrap,.court-view .side .free-art,.court-view .camLockBtn{display:none}
+.court-view .stage,.court-view .arena{position:absolute;inset:0;display:block}
+.court-view .arena{
+  border:0;border-radius:0;box-shadow:none;aspect-ratio:auto;
+  background:linear-gradient(180deg,rgba(4,8,20,.35),transparent 38%,rgba(4,6,16,.18)),url("./assets/arena.jpg") center / cover no-repeat #070a14;
+}
+.court-view #court{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:min(116vw,213.333vh);width:min(116vw,213.333dvh);height:auto;max-width:none;aspect-ratio:1280/600;
+}
+.court-view .side{
+  position:absolute;z-index:6;left:max(12px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));
+  display:block;width:clamp(100px,min(17vw,30vh),245px);min-height:0;padding:0;
+  background:none;border:0;box-shadow:none;overflow:visible;
+}
+.court-view .cam{width:100%;max-width:none;box-shadow:0 3px 16px #0009}
+.court-view .cam #camStatus{display:none}
+.court-view .cam[data-state=error] #camStatus{
+  display:block;position:absolute;bottom:0;width:100%;min-height:0;font-size:10px;padding:3px;
+}
+.court-view .court-camera-tools{
+  position:absolute;top:3px;right:3px;display:flex;gap:3px;
+  opacity:0;pointer-events:none;
+}
+.court-view .cam.show-tools .court-camera-tools,.court-view .cam:focus-within .court-camera-tools,
+.court-view .cam[data-state=off] .court-camera-tools,.court-view .cam[data-state=error] .court-camera-tools{
+  opacity:1;pointer-events:auto;
+}
+@media(hover:hover){.court-view .cam:hover .court-camera-tools{opacity:1;pointer-events:auto}}
+.court-camera-tools button{
+  display:grid;place-items:center;width:clamp(27px,3vw,38px);height:clamp(27px,3vw,38px);
+  padding:4px;line-height:1;color:white;background:#091326e8;border:1px solid #ffffff70;border-radius:6px;
+}
+.court-camera-tools svg{width:100%;height:100%}
+.court-view .question{
+  position:absolute;z-index:2;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);
+  display:block;width:max-content;max-width:92%;min-height:0;overflow:visible;
+  padding:.25em .75em;background:rgba(4,8,20,.77);border:0;border-radius:8px;box-shadow:none;pointer-events:none;text-align:center;
+}
+.court-view .question::before,.court-view .question::after,.court-view .question .tag,
+.court-view.free-shoot .question,.court-view.race-paused .question{display:none}
+.court-view .question h1{
+  padding:0;font:800 clamp(18px,min(3.3vw,4.8vh),48px)/1.14 'Century Gothic','Trebuchet MS',sans-serif;
+  color:#fff;text-shadow:0 2px 4px #000;
+}
+.court-view .question .long-question{font-size:clamp(16px,min(2.6vw,3.7vh),35px)}
+.court-view .racebar,.court-view #courtTimer{
+  position:absolute;z-index:2;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));
+  display:block;min-width:0;margin:0;padding:2px 7px;border:0;border-radius:5px;
+  background:#060912ab;box-shadow:none;pointer-events:none;
+}
+.court-view .racebar > :not(.clock){display:none}
+.court-view .racebar .clock,.court-view #courtTimer{
+  color:white;font:750 clamp(16px,2vw,30px)/1.2 'Century Gothic',sans-serif;font-variant-numeric:tabular-nums;
+}
+.court-view .racePause{background:transparent;backdrop-filter:none}
+.court-view .racePause .panel{width:auto;border:0;padding:0;background:none;box-shadow:none}
+.court-view .racePause .eyebrow,.court-view .racePause h2,.court-view .racePause p{display:none}
+.court-view .racePause kbd{font-size:14px;padding:5px 10px}
+.court-view .toast{max-width:92%;white-space:normal}
+
+.court-view.free-shoot #shootMeter{
+  display:block;position:absolute;right:max(8px,env(safe-area-inset-right));top:50%;transform:translateY(-50%);
+  width:min(23vw,30vh,240px);width:min(23vw,30dvh,240px);height:auto;pointer-events:none;
+}
+.court-view.free-shoot .toast{display:none}
