@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SPSES Heroes V7 • Classroom Arcade &amp; Team Race</title>
+<meta name="theme-color" content="#080b18">
+<meta name="description" content="Play the SPSES Heroes basketball quiz, free shoot, and classroom team race.">
+<link rel="icon" type="image/png" href="./icons/app-192.png">
+<link rel="apple-touch-icon" href="./icons/app-192.png">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="stylesheet" href="./game.css">
+<script defer src="./install.js"></script>
+</head>
+<body>
+<main class="shell" id="shell">
+  <header class="top">
+    <div class="brand"><img alt="SPSES Heroes Basketball Arena" src="./assets/banner.jpg"></div>
+    <div class="stats">
+      <div class="stat"><span>SCORE</span><b id="score">0</b></div>
+      <div class="stat" id="streakStat"><span>STREAK</span><b id="streak">0</b></div>
+      <div class="stat"><span>ROUND</span><b id="round">1/10</b></div>
+    </div>
+    <div class="tools">
+      <button type="button" class="iconbtn" id="home" title="Home" aria-label="Home">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>
+      </button>
+      <div class="modeicon" id="modeIcon" title="Game Mode">
+        <span id="modeGlyph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span>
+        <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="m3 4 3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+        <select id="mode" aria-label="Game Mode">
+          <option value="quiz">Quiz Mode</option>
+          <option value="free">Free Shoot</option>
+          <option value="team">Team Mode</option>
+        </select>
+      </div>
+      <button type="button" class="iconbtn" id="camera" title="Turn camera on" aria-label="Turn camera on">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18M9 5h5a2 2 0 0 1 2 2v3l5-3v10l-5-3M3 7v10a2 2 0 0 0 2 2h9"/></svg>
+      </button>
+      <button type="button" class="iconbtn" id="edit" title="Edit questions" aria-label="Edit questions">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
+      </button>
+      <button type="button" class="iconbtn" id="sound" title="Mute sound" aria-label="Mute sound">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3zM16 9a4 4 0 0 1 0 6M19 5a9 9 0 0 1 0 14"/></svg>
+      </button>
+      <button type="button" class="iconbtn" id="full" title="Full screen" aria-label="Full screen">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg>
+      </button>
+      <button type="button" class="iconbtn" id="reset" title="Restart game" aria-label="Restart game">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="racebar" id="racebar" hidden>
+    <small>TEAM RACE</small>
+    <strong id="raceName"></strong>
+    <span class="raceprogress" id="raceProgress"></span>
+    <small id="raceKey">SPACE / TAP = PAUSE</small>
+    <small id="raceClockLabel">ELAPSED TIME</small>
+    <span class="clock" id="raceClock">00:00.00</span>
+  </div>
+
+  <section class="question">
+    <div class="tag" id="qnum">QUESTION 01</div>
+    <h1 id="qtext"></h1>
+  </section>
+
+  <div class="stage">
+    <aside class="side" id="side">
+      <div class="side-art-wrap" id="sideArtWrap">
+        <img class="side-art" alt="Quiz challenge, two hoops" src="./assets/quiz.jpg">
+        <div class="ball-timer" id="ballTimer" aria-live="polite">
+          <div class="ball-timer-dial">
+            <svg class="ball-timer-svg" viewBox="0 0 120 120" aria-hidden="true">
+              <circle class="ball-timer-track" cx="60" cy="60" r="50"></circle>
+              <circle class="ball-timer-ring" id="ballTimerRing" cx="60" cy="60" r="50" stroke-dasharray="314.16" stroke-dashoffset="0"></circle>
+            </svg>
+            <div class="ball-timer-text">
+              <span class="ball-timer-val" id="ballTimerVal">15</span>
+              <span class="ball-timer-lbl" id="ballTimerLbl">SECONDS</span>
+            </div>
+          </div>
+        </div>
+        <div class="qt-pills" id="qtPills" role="group" aria-label="Quiz timer duration">
+          <button type="button" class="qt-pill" data-qt="0" aria-pressed="false" title="Infinite time">∞</button>
+          <button type="button" class="qt-pill" data-qt="10" aria-pressed="false" title="10 seconds per question">10s</button>
+          <button type="button" class="qt-pill active" data-qt="15" aria-pressed="true" title="15 seconds per question">15s</button>
+          <button type="button" class="qt-pill" data-qt="20" aria-pressed="false" title="20 seconds per question">20s</button>
+        </div>
+      </div>
+      <div class="free-art">🏀<br>FREE SHOOT<br><small>1 HOOP</small></div>
+      <div class="cam" id="camBox" data-state="off">
+        <div class="camView">
+          <div class="camIdle" id="camIdle">🏀<small>CAMERA OFF</small></div>
+          <video id="video" muted playsinline hidden></video>
+          <canvas id="landmarks" width="320" height="240"></canvas>
+        </div>
+        <div id="camStatus" role="status">CAMERA OFF</div>
+        <button type="button" class="camLockBtn" id="frontLockBtn" aria-pressed="true" title="Locks onto the closest person in front and ignores people in the back or sides">🔒 FRONT LOCK: ON</button>
+      </div>
+    </aside>
+
+    <section class="arena">
+      <canvas id="court" tabindex="0" width="1280" height="600" aria-label="Basketball court with answer hoops"></canvas>
+      <div class="toast" id="toast" hidden></div>
+      <div class="timeoutX" id="timeoutX" hidden aria-live="assertive">
+        <div class="timeoutX-box">
+          <svg class="timeoutX-svg" viewBox="0 0 120 120" aria-hidden="true">
+            <line x1="22" y1="22" x2="98" y2="98" stroke="#ff2a3c" stroke-width="22" stroke-linecap="round"/>
+            <line x1="98" y1="22" x2="22" y2="98" stroke="#ff2a3c" stroke-width="22" stroke-linecap="round"/>
+            <line x1="22" y1="22" x2="98" y2="98" stroke="#ffd4d8" stroke-width="6" stroke-linecap="round" opacity=".85"/>
+            <line x1="98" y1="22" x2="22" y2="98" stroke="#ffd4d8" stroke-width="6" stroke-linecap="round" opacity=".85"/>
+          </svg>
+          <div class="timeoutX-lbl">TIME'S UP!</div>
+        </div>
+      </div>
+      <div class="overlay" id="overlay">
+        <div class="panel" id="panel">
+          <div class="eyebrow">CLASSROOM ARCADE V7</div>
+          <h2>Ready to shoot?</h2>
+          <p>Choose A or B, then shoot the basketball through the correct ring. Hit 3 in a row to ignite ON FIRE streak bonuses!</p>
+          <button type="button" class="primary" id="start">START GAME</button>
+        </div>
+      </div>
+      <div class="racePause" id="racePause" hidden>
+        <div class="panel" id="pausePanel">
+          <div class="eyebrow" id="pauseEyebrow">GAME PAUSED • SHOOTING DISABLED</div>
+          <h2 id="pauseTitle">READY?</h2>
+          <p id="pauseMessage">Press SPACE or click below when you are ready.</p>
+          <div class="pauseActions">
+            <button type="button" class="primary" id="pauseResumeBtn">▶ START / RESUME</button>
+            <kbd>SPACE</kbd>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="controls">
+    <div class="choices" id="choices"></div>
+    <button type="button" class="primary shoot" id="hit" disabled>🏀 SHOOT</button>
+  </div>
+  <div class="hint" id="hint">Choose an answer hoop, then shoot.</div>
+  <div class="status" id="status" role="status"></div>
+
+  <!-- Team Mode Modal -->
+  <div class="modal raceModal" id="raceModal" role="dialog" aria-modal="true" aria-labelledby="raceTitle" hidden>
+    <div class="panel">
+      <div class="eyebrow">GAME MODE / TEAM RACE</div>
+      <h2 id="raceTitle">Team Mode</h2>
+      <p id="raceIntro">Add your teams, then start the first team. The stopwatch counts up until every question is answered correctly.</p>
+      <form id="teamForm" class="addrow">
+        <input type="text" id="teamInput" maxlength="40" placeholder="Team name (optional)" aria-label="Team name">
+        <button class="primary" type="submit">＋ Add Team</button>
+      </form>
+      <label class="raceOption">
+        <input type="checkbox" id="raceShuffle" checked>
+        Shuffle question order &amp; A/B hoop sides for each team
+      </label>
+      <div class="error" id="teamError" role="status"></div>
+      <div id="raceList"></div>
+      <div class="racewinner" id="raceWinner" hidden></div>
+      <div class="raceStartBox" id="raceStartBox">
+        <label for="raceNext">TEAM TO PLAY</label>
+        <select id="raceNext" aria-label="Team to play"></select>
+        <button type="button" class="primary" id="raceStart" disabled>▶ START RACE</button>
+      </div>
+      <div class="raceactions">
+        <button type="button" id="raceClear" hidden>Reset Times</button>
+        <button type="button" id="raceExit">Back to Home</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Home Menu Modal -->
+  <div id="homeMenu" class="modal homeMenu" role="dialog" aria-label="Home menu" aria-modal="true" hidden>
+    <div class="panel">
+      <div class="eyebrow">CLASSROOM BASKETBALL • V7</div>
+      <h2>Choose your game mode</h2>
+      <p>Symmetric quick-release gestures, rim-bounce misses, streak fire bonuses, and team stopwatch races!</p>
+      <div class="homeModes">
+        <button type="button" data-home-mode="quiz">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 9a3 3 0 1 1 4 2.8c-1 .4-1 1.2-1 2.2M12 17h.01"/></svg>
+          <strong>Quiz Mode</strong>
+          <small>Answer &amp; build streaks</small>
+        </button>
+        <button type="button" data-home-mode="free">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3v18M5.6 5.6c8.5 2 10.8 4.3 12.8 12.8M18.4 5.6c-8.5 2-10.8 4.3-12.8 12.8"/></svg>
+          <strong>Free Shoot</strong>
+          <small>Green-bar party shootout</small>
+        </button>
+        <button type="button" data-home-mode="team">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 4a3 3 0 0 1 0 6m1 3a5 5 0 0 1 4 5v2"/></svg>
+          <strong>Team Mode</strong>
+          <small>Race against the clock</small>
+        </button>
+      </div>
+      <button type="button" id="installApp" hidden>Install SPSES Heroes</button>
+      <p class="homeTip"><kbd>SPACE</kbd> / Tap to Start or Pause &nbsp; • &nbsp; <kbd>A</kbd>/<kbd>B</kbd> or <kbd>←</kbd><kbd>→</kbd> Aim &nbsp; • &nbsp; <kbd>ENTER</kbd> Shoot</p>
+    </div>
+  </div>
+
+  <!-- Edit Questions Modal -->
+  <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="editTitle" hidden>
+    <div class="panel">
+      <h2 id="editTitle">Edit questions &amp; decks</h2>
+      <p>One question per line. Format: <code>Question | A | B | Correct letter</code></p>
+      <div class="deckbar">
+        <select id="deckSelect" aria-label="Question deck preset"></select>
+        <button type="button" id="loadDeck">Load Deck</button>
+        <button type="button" id="importTxt">Import .txt</button>
+        <button type="button" id="exportTxt">Export .txt</button>
+        <input type="file" id="importFile" accept=".txt,.csv" hidden>
+      </div>
+      <textarea id="editor" aria-label="Questions"></textarea>
+      <div class="error" id="err" role="status"></div>
+      <div class="buttons">
+        <button type="button" id="cancel">Cancel</button>
+        <button type="button" class="primary" id="save">Save &amp; play</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- In-page Confirmation Modal (sandbox-safe replacement for confirm()) -->
+  <div class="modal confirmModal" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle" hidden>
+    <div class="panel">
+      <div class="eyebrow">CONFIRM ACTION</div>
+      <h2 id="confirmTitle">Are you sure?</h2>
+      <p id="confirmMsg"></p>
+      <div class="buttons">
+        <button type="button" id="confirmNo">Cancel</button>
+        <button type="button" class="primary" id="confirmYes">Continue</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script src="./game.js"></script>
+</body>
+</html>
