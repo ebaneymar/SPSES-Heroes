@@ -920,24 +920,8 @@ button.danger:hover:not(:disabled){background:linear-gradient(180deg,#7c1d38,#4b
   display:block;width:clamp(100px,min(17vw,30vh),245px);min-height:0;padding:0;
   background:none;border:0;box-shadow:none;overflow:visible;
 }
-.court-view .cam{width:100%;max-width:none;box-shadow:0 3px 16px #0009}
+.court-view .cam{width:100%;max-width:none}
 .court-view .cam #camStatus{display:none}
-.court-view .cam[data-state=error] #camStatus{
-  display:block;position:absolute;bottom:0;width:100%;min-height:0;font-size:10px;padding:3px;
-}
-.court-view .court-camera-tools{
-  position:absolute;top:3px;right:3px;display:flex;gap:3px;
-  opacity:0;pointer-events:none;
-}
-.court-view .cam.show-tools .court-camera-tools,.court-view .cam:focus-within .court-camera-tools,
-.court-view .cam[data-state=off] .court-camera-tools,.court-view .cam[data-state=error] .court-camera-tools{
-  opacity:1;pointer-events:auto;
-}
-@media(hover:hover){.court-view .cam:hover .court-camera-tools{opacity:1;pointer-events:auto}}
-.court-camera-tools button{
-  display:grid;place-items:center;width:clamp(27px,3vw,38px);height:clamp(27px,3vw,38px);
-  padding:4px;line-height:1;color:white;background:#091326e8;border:1px solid #ffffff70;border-radius:6px;
-}
 .court-camera-tools svg{width:100%;height:100%}
 .court-view .question{
   position:absolute;z-index:2;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);
@@ -994,3 +978,55 @@ button.danger:hover:not(:disabled){background:linear-gradient(180deg,#7c1d38,#4b
 #homeSettings details p{margin:10px 0;font-size:14px;line-height:1.45}
 #homeSettings a{color:#81d9ff}
 #homeSettings #chooseUpdate{margin:8px}
+
+/* Camera controls live inside the preview and disappear during play. */
+.cam{position:relative}
+.cam .camIdle{color:#90a9ce;gap:6px;font-size:12px}
+.camIdle svg{width:30px;margin:auto}
+#calProgress{position:absolute;inset:auto 0 0;height:4px;background:#40e5ed;transform-origin:left;pointer-events:none}
+.cam .court-camera-tools{position:absolute;top:5px;right:5px;display:flex;gap:3px;opacity:0;pointer-events:none;transition:opacity .16s}
+.shell:not(.court-view) .court-camera-tools button:not(#calibrate){display:none}
+.cam.show-tools .court-camera-tools,.cam:focus-within .court-camera-tools,.cam:hover .court-camera-tools{opacity:1;pointer-events:auto}
+.court-view .cam .court-camera-tools{top:5px;right:5px;gap:3px;opacity:0;pointer-events:none}
+.court-view .cam:is(.show-tools,:focus-within) .court-camera-tools{opacity:1;pointer-events:auto}
+.court-camera-tools button{width:clamp(26px,2.35vw,36px);height:clamp(26px,2.35vw,36px);border-radius:50%;background:#071328e8;border-color:#ffffff4d;display:grid;place-items:center;padding:5px}
+.court-view .cam:not(.show-tools):not(:focus-within)[data-state=off] .court-camera-tools{opacity:1;pointer-events:auto;top:0;right:0}
+.court-view .cam:is([data-state=off],[data-state=error]):not(.show-tools):not(:focus-within) .court-camera-tools button:not(#courtCamera){display:none}
+.court-view .cam:is([data-state=off],[data-state=error]){border:0;box-shadow:none;background:none}
+.court-view .cam[data-state=off] .camView{height:40px;aspect-ratio:auto;background:none}
+.court-view .cam[data-state=off] .camIdle{display:none}
+.court-view .cam[data-state=off] .court-camera-tools{left:0;right:auto}
+.court-view .cam[data-state=error] .court-camera-tools{opacity:1;pointer-events:auto}
+.court-view .cam[data-state=error] .camView{height:75px;aspect-ratio:auto}
+.court-view .cam[data-state=error] .camIdle{display:none}
+.court-view .cam[data-state=error] #camStatus{position:absolute;display:block;bottom:0;height:auto}
+.court-view .cam{border-radius:14px;border:2px solid #ffffff50;box-shadow:0 6px 24px #02091873}
+.court-view .cam[data-state=searching]{border-color:#ffd277}
+.court-view .cam[data-ready=true]{border-color:#4dff9b;box-shadow:0 0 14px #4dff9b66}
+.court-view .cam:is([data-state=searching],[data-state=detected]) #camStatus{
+ display:block;position:absolute;bottom:0;left:0;width:100%;min-height:0;padding:5px 2px;
+ font:800 clamp(9px,.84vw,13px)/1.12 'Century Gothic',Arial,sans-serif;letter-spacing:.055em;
+ color:white;background:linear-gradient(transparent,#020b20df);padding-top:12px;pointer-events:none
+}
+.court-view .cam[data-ready=true] #camStatus{color:#87ffc1}
+.court-view .side{width:clamp(132px,min(18.5vw,31vh),300px);left:clamp(9px,1.55vw,30px);bottom:clamp(9px,2.6vh,26px);box-shadow:none}
+.court-view .question{top:1.7vh;padding:.45em 1.2em;background:#061226ed;border:1px solid #ffffff32;border-radius:16px;max-width:94%;box-shadow:0 6px 20px #0004}
+.court-view .question h1{font-size:clamp(16px,min(3.2vw,4.5vh),48px);text-wrap:balance}
+.court-view .racebar,.court-view #courtTimer{right:1.55vw;bottom:2.6vh;background:#071125e8;border:1px solid #ffffff42;padding:.32em .65em;border-radius:12px;color:#fbfcff}
+.court-view .racePause .panel{position:absolute;bottom:7%;left:50%;transform:translateX(-50%);background:#081226f0;border:1px solid #ffffff38;border-radius:18px;padding:10px 15px}
+.court-view .racePause .pauseActions{margin:0;gap:9px;flex-wrap:nowrap}
+.court-view .racePause .pauseActions button{font-size:clamp(12px,1.25vw,20px);white-space:nowrap}
+.court-view .racePause .pauseActions kbd{font-size:12px;white-space:nowrap}
+.court-view.free-shoot #shootMeter{width:min(16vw,23dvh,260px);right:1.4vw}
+.court-view #court{width:min(110vw,203dvh)}
+@media(max-aspect-ratio: 4/3){
+ .court-view .side{width:clamp(132px,21vw,235px)}
+ .court-view .question{top:4vh}
+ .court-view .racePause .panel{bottom:17%}
+}
+@media(max-width:640px){
+ .court-view .racePause .pauseActions kbd{display:none}
+ .court-view .racePause .panel{padding:5px}
+ .court-view .side{width:124px}
+ .court-view .question{padding:4px 9px}
+}

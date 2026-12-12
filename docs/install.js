@@ -18,15 +18,15 @@
     if(!response.ok)throw Error('Reopen SPSES Heroes from the Windows Start menu to reconnect.');
     return response.json();
   }
-  function stopPolling(){polling=false;clearTimeout(pollTimer);$('cancelUpdate').hidden=true}
+  function stopPolling(){polling=false;clearTimeout(pollTimer);$('cancelUpdate').hidden=true;if(onDesktop)$('offlineUpdate').hidden=false}
   function openInstalled(version){
     try{sessionStorage.setItem('heroes-updated-to',version)}catch{}
     location.replace('/');
   }
   function applyResult(result){
     if(result.state==='waiting'){
-      if(!polling)message('Sign in to GitHub in your browser, then return here. The game checks your Downloads folder for the update. If GitHub shows 404, sign in and retry the download below.');
-      $('offlineUpdate').hidden=false;$('zipOptions').open=true;$('cancelUpdate').hidden=false;update.disabled=true;
+      if(!polling)message('Waiting for your download. Sign in to GitHub if asked and save to Downloads. Keep Settings open. The game will install the update automatically.');
+      $('offlineUpdate').hidden=true;$('zipOptions').open=false;$('cancelUpdate').hidden=false;update.disabled=true;
       polling=true;clearTimeout(pollTimer);pollTimer=setTimeout(poll,1500);return;
     }
     stopPolling();controls(false);
@@ -36,7 +36,7 @@
       return;
     }
     if(result.state==='current'){$('zipOptions').open=false;message('No newer version found. You have version '+result.version+'.');return}
-    if(result.state==='choose'||result.state==='error'){$('offlineUpdate').hidden=false;$('zipOptions').open=true}
+    if(result.state==='choose'){$('offlineUpdate').hidden=false;$('zipOptions').open=true}
     message(result.message||'');
   }
   async function poll(){

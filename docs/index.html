@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SPSES Heroes V7.2 • Classroom Arcade &amp; Team Race</title>
+<title>SPSES Heroes V7.3 • Classroom Arcade &amp; Team Race</title>
 <meta name="theme-color" content="#080b18">
 <meta name="description" content="Play the SPSES Heroes basketball quiz, free shoot, and classroom team race.">
 <link rel="icon" type="image/png" href="./icons/app-192.png">
@@ -92,10 +92,14 @@
       <div class="free-art">🏀<br>FREE SHOOT<br><small>1 HOOP</small></div>
       <div class="cam" id="camBox" data-state="off">
         <div class="camView">
-          <div class="camIdle" id="camIdle">🏀<small>CAMERA OFF</small></div>
+          <div class="camIdle" id="camIdle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2" y="6" width="14" height="12" rx="3"/><path d="M16 10l6-3v10l-6-3"/></svg><small>CAMERA OFF</small></div>
           <video id="video" muted playsinline hidden></video>
           <canvas id="landmarks" width="320" height="240"></canvas>
-          <div class="court-camera-tools" role="group" aria-label="Full-screen controls">
+          <div id="calProgress" hidden></div>
+          <div class="court-camera-tools" role="group" aria-label="Camera controls">
+            <button type="button" id="calibrate" title="Recalibrate camera (C)" aria-label="Recalibrate camera (C)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 0v6m0 12v6M0 12h6m12 0h6"/><circle cx="12" cy="12" r="2"/></svg>
+            </button>
             <button type="button" id="courtCamera" aria-label="Turn camera on" title="Turn camera on"></button>
             <button type="button" id="courtPause" aria-label="Pause game" title="Pause game">Ⅱ</button>
             <button type="button" id="courtExit" aria-label="Exit full screen" title="Exit full screen (Esc)">
@@ -104,7 +108,7 @@
           </div>
         </div>
         <div id="camStatus" role="status">CAMERA OFF</div>
-        <button type="button" class="camLockBtn" id="frontLockBtn" aria-pressed="true" title="Locks onto the closest person in front and ignores people in the back or sides">🔒 FRONT LOCK: ON</button>
+        <button type="button" class="camLockBtn" id="frontLockBtn" aria-pressed="true" title="Keep the player near the center of the camera">Front lock on</button>
       </div>
     </aside>
 
@@ -217,12 +221,12 @@
           <small>Race against the clock</small>
         </button>
       </div>
-      <p class="homeTip"><kbd>SPACE</kbd> Start / Pause &nbsp; • &nbsp; <kbd>A</kbd>/<kbd>B</kbd> Aim &nbsp; • &nbsp; <kbd>ENTER</kbd> Shoot &nbsp; • &nbsp; <kbd>F</kbd> Full screen</p>
+      <p class="homeTip"><kbd>SPACE</kbd> Start / Pause &nbsp; • &nbsp; <kbd>A</kbd>/<kbd>B</kbd> Aim &nbsp; • &nbsp; <kbd>ENTER</kbd> Shoot &nbsp; • &nbsp; <kbd>F</kbd> Full screen &nbsp; • &nbsp; <kbd>C</kbd> Calibrate</p>
         <button type="button" class="homeBack" id="modeBack">Back</button>
       </section>
       <section id="homeSettings" hidden aria-labelledby="settingsTitle">
         <h2 id="settingsTitle">Settings</h2>
-        <p class="versionLine">SPSES Heroes · Version <strong id="appVersion">7.2.0</strong></p>
+        <p class="versionLine">SPSES Heroes · Version <strong id="appVersion">7.3.0</strong></p>
         <button class="primary" type="button" id="updateGame">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11a9 9 0 0 1 15.5-5.2L21 8m0-6v6h-6M21 13a9 9 0 0 1-15.5 5.2L3 16m0 6v-6h6"/></svg>
           Update Game
