@@ -2,10 +2,10 @@
 
 const scope = self.registration.scope;
 const cachePrefix = 'spses-heroes|' + scope + '|';
-const cacheName = cachePrefix + 'v2';
+const cacheName = cachePrefix + '7.2.0';
 const entry = new URL('index.html', scope).href;
 const files = [
-  'index.html', 'game.css', 'game.js', 'install.js', 'manifest.webmanifest',
+  'version.json', 'index.html', 'game.css', 'game.js', 'install.js', 'manifest.webmanifest',
   'icons/app-192.png', 'icons/app-512.png',
   'assets/banner.jpg', 'assets/quiz.jpg', 'assets/arena.jpg'
 ];
@@ -17,6 +17,10 @@ self.addEventListener('install', event => {
     const requests = Array.from(gameUrls, url => new Request(url, { cache: 'reload' }));
     await cache.addAll(requests);
   })());
+});
+
+self.addEventListener('message',event=>{
+  if(event.data==='apply-update')event.waitUntil(self.skipWaiting());
 });
 
 self.addEventListener('activate', event => {

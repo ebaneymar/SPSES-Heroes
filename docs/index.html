@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SPSES Heroes V7.1 • Classroom Arcade &amp; Team Race</title>
+<title>SPSES Heroes V7.2 • Classroom Arcade &amp; Team Race</title>
 <meta name="theme-color" content="#080b18">
 <meta name="description" content="Play the SPSES Heroes basketball quiz, free shoot, and classroom team race.">
 <link rel="icon" type="image/png" href="./icons/app-192.png">
@@ -185,9 +185,21 @@
   <!-- Home Menu Modal -->
   <div id="homeMenu" class="modal homeMenu" role="dialog" aria-label="Home menu" aria-modal="true" hidden>
     <div class="panel">
-      <div class="eyebrow">CLASSROOM BASKETBALL • V7.1</div>
-      <h2>Choose your game mode</h2>
-      <p>Symmetric quick-release gestures, rim-bounce misses, streak fire bonuses, and team stopwatch races!</p>
+      <section id="homeLanding" aria-label="SPSES Heroes">
+        <img class="homeLogo" src="./assets/banner.jpg" alt="SPSES Heroes">
+        <div class="homeMainActions">
+          <button type="button" id="homeStart" class="primary">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 4.2a1.7 1.7 0 0 1 2.6-1.5l13 7.8a1.75 1.75 0 0 1 0 3l-13 7.8A1.7 1.7 0 0 1 5 19.8z"/></svg>
+            Start Game
+          </button>
+          <button type="button" id="homeSettingsButton">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 2h5l.6 2.7 2 .9 2.6-.9 2.4 4.2-2 1.9v2.4l2 1.9-2.4 4.2-2.6-.9-2 .9-.6 2.7h-5l-.6-2.7-2-.9-2.6.9-2.4-4.2 2-1.9v-2.4l-2-1.9 2.4-4.2 2.6.9 2-.9z"/><circle cx="12" cy="12" r="3.5"/></svg>
+            Settings
+          </button>
+        </div>
+      </section>
+      <section id="homeSelect" hidden aria-labelledby="selectTitle">
+        <h2 id="selectTitle">Choose your game mode</h2>
       <div class="homeModes">
         <button type="button" data-home-mode="quiz">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 9a3 3 0 1 1 4 2.8c-1 .4-1 1.2-1 2.2M12 17h.01"/></svg>
@@ -197,7 +209,7 @@
         <button type="button" data-home-mode="free">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3v18M5.6 5.6c8.5 2 10.8 4.3 12.8 12.8M18.4 5.6c-8.5 2-10.8 4.3-12.8 12.8"/></svg>
           <strong>Free Shoot</strong>
-          <small>Green-bar party shootout</small>
+          <small>Release in the green zone</small>
         </button>
         <button type="button" data-home-mode="team">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 4a3 3 0 0 1 0 6m1 3a5 5 0 0 1 4 5v2"/></svg>
@@ -205,8 +217,31 @@
           <small>Race against the clock</small>
         </button>
       </div>
-      <button type="button" id="installApp" hidden>Install SPSES Heroes</button>
       <p class="homeTip"><kbd>SPACE</kbd> Start / Pause &nbsp; • &nbsp; <kbd>A</kbd>/<kbd>B</kbd> Aim &nbsp; • &nbsp; <kbd>ENTER</kbd> Shoot &nbsp; • &nbsp; <kbd>F</kbd> Full screen</p>
+        <button type="button" class="homeBack" id="modeBack">Back</button>
+      </section>
+      <section id="homeSettings" hidden aria-labelledby="settingsTitle">
+        <h2 id="settingsTitle">Settings</h2>
+        <p class="versionLine">SPSES Heroes · Version <strong id="appVersion">7.2.0</strong></p>
+        <button class="primary" type="button" id="updateGame">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11a9 9 0 0 1 15.5-5.2L21 8m0-6v6h-6M21 13a9 9 0 0 1-15.5 5.2L3 16m0 6v-6h6"/></svg>
+          Update Game
+        </button>
+        <p id="updateStatus" role="status" aria-live="polite"></p>
+        <button type="button" id="cancelUpdate" hidden>Cancel update check</button>
+        <a id="getSetup" hidden target="_blank" rel="noopener noreferrer">Get the Windows setup</a>
+        <div id="offlineUpdate" hidden>
+          <details id="zipOptions">
+            <summary>Install an update from a file</summary>
+            <p>Only use <strong>SPSES-Heroes-Update.zip</strong> from the official game release. Choose the ZIP without extracting it.</p>
+            <a href="https://github.com/ebaneymar/SPSES-Heroes/releases/latest/download/SPSES-Heroes-Update.zip" target="_blank" rel="noopener noreferrer">Download the update ZIP</a>
+            <button type="button" id="chooseUpdate">Choose update ZIP</button>
+            <input id="updateFile" type="file" accept=".zip,application/zip" hidden>
+          </details>
+        </div>
+        <button type="button" id="installApp" hidden>Install SPSES Heroes</button>
+        <button type="button" class="homeBack" id="settingsBack">Back</button>
+      </section>
     </div>
   </div>
 

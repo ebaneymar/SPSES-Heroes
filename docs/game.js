@@ -1906,9 +1906,23 @@ async function showHome(initial=false){
   closeRace();$('modal').hidden=true;$('toast').hidden=true;$('overlay').hidden=true;
   resetGesture();points();render();raceControls();$('hit').disabled=true;
   $('hint').textContent='Choose a game mode to begin.';updateModeIcon();
-  $('homeMenu').hidden=false;$('homeMenu').querySelector('button').focus({preventScroll:true});
+  $('homeMenu').hidden=false;openHomePanel('landing');
 }
 
+function openHomePanel(panel){
+  $('homeLanding').hidden=panel!=='landing';
+  $('homeSelect').hidden=panel!=='modes';
+  $('homeSettings').hidden=panel!=='settings';
+  const target=panel==='modes'?$('homeSelect').querySelector('button'):panel==='settings'?$('updateGame'):$('homeStart');
+  target.focus({preventScroll:true});
+}
+$('homeStart').addEventListener('click',()=>openHomePanel('modes'));
+$('homeSettingsButton').addEventListener('click',()=>openHomePanel('settings'));
+$('modeBack').addEventListener('click',()=>openHomePanel('landing'));
+$('settingsBack').addEventListener('click',()=>openHomePanel('landing'));
+$('homeMenu').addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&$('homeLanding').hidden){e.preventDefault();openHomePanel('landing')}
+});
 $('home').addEventListener('click',()=>showHome());
 $('homeMenu').querySelectorAll('[data-home-mode]').forEach(b=>b.addEventListener('click',()=>{$('homeMenu').hidden=true;selectMode(b.dataset.homeMode)}));
 document.addEventListener('fullscreenchange',()=>{

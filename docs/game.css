@@ -810,12 +810,18 @@ button.danger:hover:not(:disabled){background:linear-gradient(180deg,#7c1d38,#4b
 .homeMenu{
   z-index:11;
   background:
-    radial-gradient(ellipse 65% 55% at 20% 15%,rgba(0,229,255,.22),transparent 65%),
-    radial-gradient(ellipse 65% 55% at 80% 85%,rgba(255,62,165,.22),transparent 65%),
-    rgba(4,6,16,.88);
+    linear-gradient(180deg,rgba(3,6,20,.26),rgba(3,7,22,.65) 55%,rgba(4,8,24,.18)),
+    url("./assets/arena.jpg") center center/cover no-repeat #050918;
+  backdrop-filter:none;
   padding:16px;
 }
-.homeMenu .panel{max-width:800px;text-align:center;padding:clamp(18px,3vw,34px)}
+.homeMenu .panel{max-width:590px;text-align:center;padding:clamp(18px,3vw,34px)}
+.homeMenu .panel:has(#homeSelect:not([hidden])){max-width:800px}
+.homeMenu .panel:has(#homeLanding:not([hidden])){
+  background:linear-gradient(165deg,rgba(3,26,44,.96),rgba(4,8,23,.91));
+  border-color:rgba(160,232,255,.4);border-top-width:1px;
+  box-shadow:0 18px 70px #020519aa,inset 0 1px 2px #a7e8ff26;
+}
 .homeModes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:20px 0 8px}
 .homeModes button{
   display:flex;
@@ -965,3 +971,26 @@ button.danger:hover:not(:disabled){background:linear-gradient(180deg,#7c1d38,#4b
   width:min(23vw,30vh,240px);width:min(23vw,30dvh,240px);height:auto;pointer-events:none;
 }
 .court-view.free-shoot .toast{display:none}
+
+.homeLogo{display:block;width:min(100%,490px);height:auto;margin:0 auto 30px;border-radius:13px;mix-blend-mode:lighten}
+.homeMainActions{display:grid;gap:14px;width:min(100%,340px);margin:auto}
+.homeMainActions button,#homeSettings #updateGame{display:inline-flex;align-items:center;justify-content:center;gap:11px;min-height:52px;font-size:19px}
+.homeMainActions svg,#updateGame svg{width:21px;height:21px;flex:none}
+.homeMainActions #homeStart{font-size:21px;min-height:58px}
+.homeMainActions #homeStart:focus-visible{outline:2px solid #fff9;outline-offset:3px}
+.homeMainActions #homeSettingsButton{border-color:#b9e4ff61}
+@media(max-width:560px){
+  .homeModes{grid-template-columns:1fr;gap:10px}
+  .homeModes button{display:grid;grid-template-columns:44px 1fr;gap:4px 14px;padding:12px 18px;min-height:74px;text-align:left}
+  .homeModes button svg{grid-row:1/3}
+}
+.homeBack{display:block;margin:20px auto 0}
+#homeSettings{max-width:520px;margin:0 auto}
+#homeSettings .versionLine{margin:6px 0 20px;color:#c9dcf3}
+#updateStatus{margin:12px 0;color:#c9e6ff;font-size:15px}
+#updateStatus:empty{display:none}
+#homeSettings details{margin:14px 0 0;padding:12px 14px;text-align:left;border:1px solid #426178;border-radius:10px;background:#0e1930}
+#homeSettings summary{cursor:pointer;font-weight:700;color:#e0f5ff}
+#homeSettings details p{margin:10px 0;font-size:14px;line-height:1.45}
+#homeSettings a{color:#81d9ff}
+#homeSettings #chooseUpdate{margin:8px}
