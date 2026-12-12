@@ -1,0 +1,89 @@
+name: Windows game
+run-name: Windows game for repository ${{ github.repository_id }}
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['*.go', go.mod, 'docs/**', '.github/workflows/desktop.yml']
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v6
+        with:
+          go-version: stable
+          cache: false
+      - name: Test updates and saved-data migration
+        run: go test -v ./...
+      - name: Build Windows downloads for repository ${{ github.repository_id }}
+        shell: pwsh
+        run: |
+          $version = (Get-Content docs/version.json -Raw | ConvertFrom-Json).version
+          if ($env:GITHUB_EVENT_NAME -eq 'release' -and $env:GITHUB_REF_NAME -ne "v$version") { throw "Release tag must match docs/version.json." }
+          go build -trimpath -ldflags "-s -w -H=windowsgui -X main.repositoryID=$env:GITHUB_REPOSITORY_ID" -o SPSES-Heroes-Setup.exe .
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          go run . --pack SPSES-Heroes-Update.zip
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Install and launch the app on Windows
+        shell: pwsh
+        run: |
+          $appData = Join-Path $env:RUNNER_TEMP 'heroes-smoke'
+          New-Item -ItemType Directory -Force $appData | Out-Null
+          $env:LOCALAPPDATA = $appData
+          $setup = [Diagnostics.Process]::Start((Resolve-Path .\SPSES-Heroes-Setup.exe).Path)
+          try {
+            if (!$setup.WaitForExit(30000) -or $setup.ExitCode -ne 0) { throw 'Setup did not finish.' }
+            $link = Join-Path ([Environment]::GetFolderPath('Programs')) 'SPSES Heroes.lnk'
+            $shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut($link)
+            if (!(Test-Path $shortcut.TargetPath) -or $shortcut.Arguments -ne '--play') { throw 'Invalid Start menu shortcut.' }
+            $keyFile = Join-Path $appData 'SPSES Heroes\Desktop\launch.key'
+            $deadline = (Get-Date).AddSeconds(35)
+            do { if (Test-Path $keyFile) { break }; Start-Sleep -Milliseconds 300 } while ((Get-Date) -lt $deadline)
+            $key = [IO.File]::ReadAllText($keyFile)
+            $stamp = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds().ToString()
+            $sign = [Security.Cryptography.HMACSHA256]::new([Text.Encoding]::UTF8.GetBytes($key))
+            $mac = [Convert]::ToHexString($sign.ComputeHash([Text.Encoding]::UTF8.GetBytes("launch:$stamp"))).ToLowerInvariant()
+            $base = 'http://127.0.0.1:39571'
+            $page = Invoke-WebRequest "$base/desktop/launch?t=$stamp.$mac" -SessionVariable game
+            if ($page.Content -notmatch 'id="homeStart"' -or $page.Content -notmatch 'id="updateGame"') { throw 'Missing Start Game or Update Game.' }
+            $info = Invoke-RestMethod "$base/desktop/info" -Method Post -Headers @{Origin=$base;'X-SPSES-Desktop'='1'} -WebSession $game
+            if ($info.version -ne (Get-Content docs/version.json -Raw | ConvertFrom-Json).version) { throw 'Settings reports the wrong version.' }
+            Write-Output "Installed and opened SPSES Heroes $($info.version)"
+          } finally {
+            Get-Process -Name 'SPSES-Heroes' -ErrorAction SilentlyContinue | Stop-Process -Force
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SPSES-Heroes-Windows
+          path: |
+            SPSES-Heroes-Setup.exe
+            SPSES-Heroes-Update.zip
+
+  attach:
+    if: github.event_name == 'release' && !github.event.release.prerelease
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: SPSES-Heroes-Windows
+      - name: Attach missing game downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          set -euo pipefail
+          existing=$(gh release view "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')
+          for file in SPSES-Heroes-Setup.exe SPSES-Heroes-Update.zip; do
+            if ! grep -Fxq "$file" <<<"$existing"; then gh release upload "$RELEASE_TAG" "$file" -R "$GITHUB_REPOSITORY"; fi
+          done
