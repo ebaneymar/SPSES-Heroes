@@ -1153,15 +1153,13 @@ function points(){
 }
 
 function hint(){
-  if(motionReset)return 'Motion mode · Move into a lower box, hold briefly, then lift into the upper box. C recalibrates.';
-  if(handActive&&gamePaused())return 'Stand still until ready. Press SPACE to play. C recalibrates for the next player.';
   if(gamePaused())return 'Press SPACE or tap the overlay to start / resume.';
   if(mode==='free')return handActive?'Watch the shot meter — extend your arm when the bar hits GREEN! SPACE pauses.':'Hold SHOOT, court, or ENTER and release when the bar is in GREEN! SPACE pauses.';
-  if(race.running)return handActive?'Bend to aim LEFT or RIGHT. Hold until green, then extend upward. SPACE pauses.':'Aim with A/B or arrows. Click SHOOT or press ENTER. SPACE pauses.';
-  return handActive?'Bend your arm to aim LEFT or RIGHT. Hold until green, then straighten your arm upward. C recalibrates.':'Aim with mouse or ← → / A–B. Click SHOOT or press ENTER. SPACE pauses.';
+  if(race.running)return handActive?'Aim LEFT or RIGHT, then flick up/out toward the green hoop. SPACE pauses.':'Aim with A/B or arrows. Click SHOOT or press ENTER. SPACE pauses.';
+  return handActive?'Bend your arm to aim LEFT or RIGHT, then flick up or out toward the green hoop. SPACE pauses.':'Aim with mouse or ← → / A–B. Click SHOOT or press ENTER. SPACE pauses.';
 }
 
-function fire(releaseValue){
+function fire(){
   if(gamePaused()||(race.session&&!race.running)||phase!=='ready'||!$('modal').hidden||!$('raceModal').hidden||!$('confirmModal').hidden)return;
   const curQ=runQs[idx]||qs[0];
   let willScore=aim===curQ[3];
@@ -1169,7 +1167,7 @@ function fire(releaseValue){
   let zone='';
   if(mode==='free'){
     ft.locked=true;
-    ft.lockedVal=Number.isFinite(releaseValue)?releaseValue:ft.val;
+    ft.lockedVal=ft.val;
     ft.holding=false;
     $('hit').classList.remove('holding');
     zone=ftZone(ft.lockedVal);
@@ -1248,7 +1246,7 @@ function advance(){
   }
   if(mode==='free'){
     if(!ft.endless&&idx===9){finish();return}
-    idx++;phase='ready';aim=0;resetFreeMeter();resetGesture();
+    idx++;phase='ready';aim=0;resetFreeMeter();resetFrontLock();
     render();$('hit').disabled=false;$('hint').textContent=hint();
     return;
   }
@@ -1386,6 +1384,7 @@ $('courtExit').addEventListener('click',toggleCourtView);
 $('courtCamera').addEventListener('click',()=>{focusGame();camera()});
 $('courtPause').addEventListener('click',()=>{focusGame();toggleGamePause()});
 function revealTools(){
+  if(!courtView)return;
   $('camBox').classList.add('show-tools');
   clearTimeout(cameraToolsTimeout);
   cameraToolsTimeout=setTimeout(()=>$('camBox').classList.remove('show-tools'),2100);
@@ -1404,9 +1403,6 @@ window.addEventListener('keydown',e=>{
     e.preventDefault();if(!e.repeat)toggleCourtView();return;
   }
   if(!$('homeMenu').hidden||!$('modal').hidden||!$('raceModal').hidden||typing)return;
-  if(!e.altKey&&!e.ctrlKey&&!e.metaKey&&e.key.toLowerCase()==='c'){
-    e.preventDefault();if(!e.repeat)$('calibrate').click();return;
-  }
   if(!e.altKey&&!e.ctrlKey&&!e.metaKey&&e.key.toLowerCase()==='f'){
     e.preventDefault();if(!e.repeat)toggleCourtView();return;
   }
@@ -1496,161 +1492,173 @@ $('save').addEventListener('click',async()=>{
 });
 
 /* Symmetric Quick-Release Directional Shot Recognition (Both Hoop A & Hoop B!) */
-// Work in shoulder widths so distance from the webcam doesn't change the gesture.
-function visible(p,i){
-  const v=p?.[i];
-  return !!v&&Number.isFinite(v.x)&&Number.isFinite(v.y)&&(v.visibility??1)>=.58;
-}
 function createShotGesture(){
-  let lock=null,preps=new Map(),last=-Infinity;
-  function reset(){lock=null;preps.clear();last=-Infinity}
-  function step(p,now,aspect=4/3,free=false,calibratedWidth=0){
-    if(now-last>260||now<=last)reset();
-    last=now;
-    if(!visible(p,11)||!visible(p,12)){reset();return {state:'search'}}
-    const xy=i=>({x:(1-p[i].x)*aspect,y:p[i].y});
-    const a=xy(11),b=xy(12),cx=(a.x+b.x)/2;
-    const width=Math.hypot(a.x-b.x,a.y-b.y);
-    if(width<.075){reset();return {state:'search'}}
-    const scale=calibratedWidth||width;
-    function armAt(arm,unit){
-      if(![arm,arm+2,arm+4].every(i=>visible(p,i)))return null;
-      const [s,e,w]=[arm,arm+2,arm+4].map(xy);
-      const ux=s.x-e.x,uy=s.y-e.y,vx=w.x-e.x,vy=w.y-e.y;
-      const len1=Math.hypot(ux,uy)/unit,len2=Math.hypot(vx,vy)/unit;
-      if(Math.min(len1,len2)<.105||Math.max(len1,len2)>1.55)return null;
-      const angle=Math.acos(Math.min(1,Math.max(-1,(ux*vx+uy*vy)/(len1*len2*unit*unit))))*180/Math.PI;
-      const side=(w.x-cx)/unit;
-      return {arm,x:(w.x-s.x)/unit,y:(s.y-w.y)/unit,side,angle,zone:free?0:Number(side>0),lift:(e.y-w.y)/unit};
-    }
-    if(lock){
-      const r=lock,q=armAt(r.arm,r.scale);
-      if(!q){reset();return {state:'search'}}
-      const dir=r.zone?1:-1,up=q.y-r.y,out=(q.x-r.x)*dir,gain=q.angle-r.angle;
-      // Lose the arm on a drop, crossing, person change, or stale shot.
-      if(up<-.24||(!free&&q.side*dir<.04)||Math.abs(width/r.width-1)>.31||now-r.time>3300){
-        reset();return {state:'bend'};
-      }
-      const reach=up>.19||(!free&&up>.055&&out>.22);
-      const extended=q.angle>=119&&gain>=19;
-      const movement=up+(free?0:Math.max(0,out)*.55);
-      if(movement<.09)r.rest=now;
-      const release=reach&&extended&&now-r.rest<=520;
-      if(release){
-        if(r.confirm!==null&&now-r.confirm>=18){
-          reset();return {state:'shoot',zone:r.zone,arm:r.arm,meter:r.meter}
+  const cfg={bendMax:122,releaseMin:140,angleGain:24,prepMs:65,freePrepMs:130,releaseMs:950,sideMin:.15,outMin:.12,upMin:.025};
+  const states=new Map();
+  let selected=null,lastSeen=0,aimLock=null;
+  const reset=()=>{states.clear();selected=null;lastSeen=0;aimLock=null};
+
+  function step(p,now,aspect=4/3,free=false){
+    const good=i=>p?.[i]&&Number.isFinite(p[i].x)&&Number.isFinite(p[i].y)&&(p[i].visibility??1)>=.55;
+    // Symmetric persistent aim lock for both Hoop A (zone 0) and Hoop B (zone 1)
+    if(aimLock&&!free){
+      const r=aimLock,weakGood=i=>p?.[i]&&Number.isFinite(p[i].x)&&Number.isFinite(p[i].y)&&(p[i].visibility??1)>=.38;
+      if(weakGood(r.arm)&&weakGood(r.arm+4)){
+        const shoulder=p[r.arm],wrist=p[r.arm+4],elbow=p[r.arm+2];
+        const x=(shoulder.x-wrist.x)*aspect/r.scale,y=(wrist.y-shoulder.y)/r.scale;
+        const z=Number.isFinite(wrist.z)&&Number.isFinite(shoulder.z)?(wrist.z-shoulder.z)/r.scale:null;
+        const dir=r.zone===1?1:-1;
+        const dx=(x-r.x)*dir,dy=r.y-y,dz=z!==null&&r.z!==null?r.z-z:0;
+        let gain=0;
+        if(weakGood(r.arm+2)){
+          const ux=(shoulder.x-elbow.x)*aspect,uy=shoulder.y-elbow.y,vx=(wrist.x-elbow.x)*aspect,vy=wrist.y-elbow.y;
+          const angle=Math.acos(Math.max(-1,Math.min(1,(ux*vx+uy*vy)/(Math.hypot(ux,uy)*Math.hypot(vx,vy)||1))))*180/Math.PI;
+          gain=angle-r.angle;
         }
-        if(r.confirm===null){r.confirm=now;r.meter=ft.val}
-      }else r.confirm=null;
-      return {state:'ready',zone:r.zone,arm:r.arm};
+        r.seen=now;lastSeen=now;
+        const up=Math.max(0,dy),out=Math.max(0,dx),forward=Math.max(0,dz);
+        const strong=up>=.15||out>=.17||forward>=.22;
+        const small=up>=.085||out>=.10||(up+out>=.12)||forward>=.12||(gain>=8&&Math.hypot(dx,dy)>=.045);
+        const deliberateLower=y>Math.max(.40,r.y+.42)&&up===0;
+        const crossed=good(11)&&good(12)&&(((p[11].x+p[12].x)/2-wrist.x)*aspect/r.scale)*dir<-.25;
+        if(!deliberateLower&&!crossed&&(strong||(small&&r.motion>=1))){const zOut=r.zone,aOut=r.arm;reset();return {state:'shoot',zone:zOut,arm:aOut}}
+        if(deliberateLower||crossed){reset()}
+        else{r.motion=small?r.motion+1:0;return {state:'ready',zone:r.zone,arm:r.arm}}
+      }else if(now-r.seen<=600){return {state:'ready',zone:r.zone,arm:r.arm}}
+      else reset();
     }
+
+    if(!good(11)||!good(12)){reset();return {state:'search'}}
+    if(lastSeen&&now-lastSeen>450)reset();lastSeen=now;
+    const xy=i=>({x:(1-p[i].x)*aspect,y:p[i].y}),a=xy(11),b=xy(12),cx=(a.x+b.x)/2,cy=(a.y+b.y)/2;
+    const scale=Math.max(.09,Math.hypot(a.x-b.x,a.y-b.y));
     const candidates=[];
-    for(const arm of [11,12]){
-      const q=armAt(arm,scale);
-      if(!q||q.angle<32||q.angle>121||q.y<-.17||q.lift<.13||(!free&&Math.abs(q.side)<.23)){
-        preps.delete(arm);continue;
+    for(const ids of [[11,13,15],[12,14,16]]){
+      const id=ids[0];
+      if(!ids.every(good)){
+        const prev=states.get(id);
+        if(!prev?.armed||now-(prev.seen??0)>300)states.delete(id);
+        continue;
       }
-      let h=preps.get(arm);
-      if(!h||q.zone!==h.zone||Math.hypot(q.x-h.x,q.y-h.y)>.145||Math.abs(q.angle-h.angle)>17){
-        h={...q,start:now,count:0};preps.set(arm,h);
+      const [s,e,w]=ids.map(xy),u={x:s.x-e.x,y:s.y-e.y},v={x:w.x-e.x,y:w.y-e.y};
+      const angle=Math.acos(Math.max(-1,Math.min(1,(u.x*v.x+u.y*v.y)/(Math.hypot(u.x,u.y)*Math.hypot(v.x,v.y)||1))))*180/Math.PI;
+      const x=(w.x-cx)/scale,y=(w.y-cy)/scale,zone=free?0:x<0?0:1;
+      const bent=angle>=35&&angle<=cfg.bendMax&&w.y<=s.y+.20*scale&&w.y<e.y-.04*scale;
+      const eligible=bent&&(free||Math.abs(x)>=cfg.sideMin);
+      const st=states.get(id)||{prep:null,armed:null};st.seen=now;states.set(id,st);
+      const push=(state,z,quality=0)=>candidates.push({state,zone:z,arm:id,quality});
+
+      if(st.armed&&free){
+        const ar=st.armed,dx=x-ar.x,dy=ar.y-y;
+        const extended=(angle>=126&&angle-ar.angle>=16&&(dy>=.04||Math.abs(dx)>=.10))||dy>=.14;
+        if(extended){push('shoot',0,angle-ar.angle+dy*40);continue}
+        if(w.y<=s.y+.32*scale&&dy>=-.30){ar.time=now;push('ready',0,122-angle);continue}
+        st.armed=null;st.prep=null;
       }
-      h.count++;
-      candidates.push({...q,stable:h.count>=3&&now-h.start>=135,quality:q.y+Math.abs(q.side)*.4});
+
+      if(eligible){
+        if(!st.prep||st.prep.zone!==zone){st.prep={zone,since:now};st.armed=null}
+        const needMs=free?cfg.freePrepMs:cfg.prepMs;
+        if(now-st.prep.since>=needMs){
+          const ar=st.armed;
+          if(!ar||angle<ar.angle-5||(Math.abs(angle-ar.angle)<8&&Math.hypot(x-ar.x,y-ar.y)<.09))st.armed={zone,angle,x,y,time:now};
+          push('ready',zone,122-angle);continue;
+        }
+        push('prepare',zone,122-angle);continue;
+      }
+      st.prep=null;st.armed=null;push('bend',undefined);
     }
-    if(!candidates.length)return {state:'bend'};
-    candidates.sort((x,y)=>Number(y.stable)-Number(x.stable)||y.quality-x.quality);
-    const best=candidates[0];
-    if(best.stable){
-      if(candidates[1]?.stable&&best.zone!==candidates[1].zone&&Math.abs(best.quality-candidates[1].quality)<.17)return {state:'bend'};
-      lock={...best,time:now,scale,width,confirm:null,rest:now};preps.clear();
+
+    if(!candidates.length){reset();return {state:'search'}}
+    const priority={shoot:3,ready:2,prepare:1,bend:0};
+    candidates.sort((a,b)=>priority[b.state]-priority[a.state]||Number(b.arm===selected)-Number(a.arm===selected)||b.quality-a.quality);
+    const best=candidates[0];selected=best.state==='bend'?null:best.arm;
+    if(best.state==='ready'&&!free){
+      const sh=p[best.arm],wr=p[best.arm+4],el=p[best.arm+2];
+      const ux=(sh.x-el.x)*aspect,uy=sh.y-el.y,vx=(wr.x-el.x)*aspect,vy=wr.y-el.y;
+      const angle=Math.acos(Math.max(-1,Math.min(1,(ux*vx+uy*vy)/(Math.hypot(ux,uy)*Math.hypot(vx,vy)||1))))*180/Math.PI;
+      aimLock={arm:best.arm,zone:best.zone,scale,x:(sh.x-wr.x)*aspect/scale,y:(wr.y-sh.y)/scale,z:Number.isFinite(wr.z)&&Number.isFinite(sh.z)?(wr.z-sh.z)/scale:null,angle,seen:now,motion:0};
     }
-    return {state:lock?'ready':'prepare',arm:best.arm,zone:best.zone};
+    if(best.state==='shoot')reset();
+    return best;
   }
-  return {reset,step,isLocked:()=>!!lock};
+  return {step,reset,isLocked:()=>!!aimLock};
 }
 
 function processGesture(p,now){
   handDetected=true;
   if(gamePaused()||phase!=='ready'||!$('modal').hidden||!$('raceModal').hidden||!$('confirmModal').hidden){
     gesture.reset();poseAimValid=false;
-    sensorState('detected',gamePaused()?'READY  ·  SPACE':phase==='shoot'?'RELEASED':'READY');
+    sensorState('detected',gamePaused()?'PAUSED • SPACE / TAP':phase==='shoot'?'BALL IN FLIGHT':phase==='feedback'?'GET READY':'PLAYER DETECTED');
     update();return;
   }
-  const aspect=poseAspect();
-  const result=gesture.step(p,now,aspect,mode==='free',frontLock.player.sw*aspect);
+  const rawAsp=($('video').videoWidth||320)/($('video').videoHeight||240);
+  const result=gesture.step(p,now,frontLock.lastCrop?rawAsp*frontLock.cropW:rawAsp,mode==='free');
   poseAimValid=result.state==='ready'||result.state==='shoot';
   if(result.zone!==undefined){handZone=result.zone;setAim(result.zone)}
-  const target=mode==='free'?'':L[aim]+'  ·  ';
-  if(result.state==='shoot'){fire(result.meter);sensorState('detected',target+'RELEASED')}
-  else if(result.state==='ready')sensorState('detected',target+'EXTEND ARM');
-  else if(result.state==='prepare')sensorState('detected',target+'HOLD');
-  else if(result.state==='search')sensorState('searching','SHOW YOUR ARM');
-  else sensorState('detected',mode==='free'?'BEND ARM':'BEND & AIM');
-  if(result.state!=='shoot')$('hint').textContent=hint();
+  const target=mode==='free'?'HOOP':L[aim];
+  if(result.state==='shoot'){fire();sensorState('detected','✓ SHOT RELEASED • '+target)}
+  else if(result.state==='ready')sensorState('detected','✓ '+target+(mode!=='free'?' READY • FLICK UP / OUT':' READY • EXTEND ARM'));
+  else if(result.state==='prepare')sensorState('detected','AIM '+target+' • HOLD BENT ARM');
+  else if(result.state==='search')sensorState('searching','STEP BACK • SHOW BOTH SHOULDERS');
+  else sensorState('detected','BEND ARM • AIM LEFT / RIGHT');
+  if(phase==='ready')$('hint').textContent=poseAimValid?(mode!=='free'?'GREEN = READY. Flick your wrist up or out to shoot '+target+'.':'GREEN = READY. Extend your arm upward to shoot.'):'Bend your arm like holding a ball, aim left or right, then flick up or out.';
   update();
 }
 
-const frontLock={enabled:true,cropX:.10,cropW:.8,minShoulder:.115,player:null,lastCrop:false};
-let calibration=[],motionReset=null;
-function poseAspect(){
-  return ($('video').videoWidth||320)/($('video').videoHeight||240)*(frontLock.lastCrop?frontLock.cropW:1);
-}
-function progress(value){
-  $('calProgress').hidden=value===null;
-  if(value!==null)$('calProgress').style.transform='scaleX('+Math.min(1,value)+')';
-}
-function resetFrontLock(){
-  frontLock.player=null;calibration=[];progress(null);
-}
-function recalibrate(){
-  if(handActive&&phase==='ready'&&!gamePaused())toggleGamePause();
-  resetFrontLock();resetGesture();motionReset?.();update();
-  if(handActive)sensorState('searching','HOLD STILL');
-  focusGame();
-}
-$('calibrate').addEventListener('click',()=>{if(!handActive&&!handBusy){if(phase==='ready'&&!gamePaused())toggleGamePause();camera();focusGame()}else recalibrate()});
-const poseCanvas=document.createElement('canvas');
+/* Front-Player Lock: crops center shooter zone & locks onto closest person in front */
+const frontLock={
+  enabled:true,
+  cropX:.20,      // ignores left 20% and right 20% of camera view (people moving on sides)
+  cropW:.60,      // active center 60% corridor
+  minShoulder:.18,// minimum shoulder width inside cropped frame (ignores people standing in back)
+  player:null,    // {cx, cy, sw, lastSeen}
+  lastCrop:false
+};
+function resetFrontLock(){frontLock.player=null}
+const poseCanvas=document.createElement('canvas');poseCanvas.width=384;poseCanvas.height=360;
 const poseCtx=poseCanvas.getContext('2d');
+
 $('qtPills').addEventListener('click',e=>{
   const btn=e.target.closest('.qt-pill');
-  if(btn)setQuizTimerLimit(Number(btn.dataset.qt));
+  if(!btn)return;
+  setQuizTimerLimit(Number(btn.dataset.qt));
 });
 $('frontLockBtn').addEventListener('click',()=>{
   frontLock.enabled=!frontLock.enabled;
+  resetFrontLock();
+  resetGesture();
   $('frontLockBtn').setAttribute('aria-pressed',String(frontLock.enabled));
-  $('frontLockBtn').textContent=frontLock.enabled?'Front lock on':'Front lock off';
-  recalibrate();
+  $('frontLockBtn').textContent=frontLock.enabled?'🔒 FRONT LOCK: ON':'🌐 FRONT LOCK: OFF';
+  focusGame();
 });
 
 function acceptFrontPlayer(h,now){
-  const aspect=poseAspect();
-  if(frontLock.player&&now-frontLock.player.lastSeen>650){resetFrontLock();resetGesture()}
-  function wait(label){
-    calibration=[];resetGesture();progress(null);sensorState('searching',label);update();return false;
-  }
-  if(!visible(h,11)||!visible(h,12))return wait('SHOW SHOULDERS');
+  if(!frontLock.enabled)return true;
+  if(!h||!h[11]||!h[12])return false;
+  if((h[11].visibility??1)<.50||(h[12].visibility??1)<.50)return false;
   const cx=(h[11].x+h[12].x)/2,cy=(h[11].y+h[12].y)/2;
-  const sw=Math.hypot(h[11].x-h[12].x,(h[11].y-h[12].y)/aspect);
-  if(frontLock.enabled&&Math.abs(cx-.5)>.215)return wait('MOVE TO CENTER');
-  if(sw<(frontLock.enabled?frontLock.minShoulder:.075))return wait('STEP CLOSER');
-  if(sw>.55||cy<.22)return wait('STEP BACK');
-  const lp=frontLock.player;
-  if(lp){
-    if(Math.abs(sw/lp.sw-1)>.28||Math.hypot(cx-lp.cx,(cy-lp.cy)/aspect)>Math.max(.075,lp.sw*.55))return wait('HOLD STILL');
-    lp.cx+=.22*(cx-lp.cx);lp.cy+=.22*(cy-lp.cy);lp.sw+=.1*(sw-lp.sw);lp.lastSeen=now;
+  const sw=Math.hypot(h[11].x-h[12].x,h[11].y-h[12].y);
+  // Release lock if locked front player left for > 1.1s
+  if(frontLock.player&&now-frontLock.player.lastSeen>1100){
+    frontLock.player=null;
+  }
+  // Ignore anyone standing too far back or hugging extreme edges
+  if(sw<frontLock.minShoulder||cx<.12||cx>.88)return false;
+  if(!frontLock.player){
+    frontLock.player={cx,cy,sw,lastSeen:now};
     return true;
   }
-  const ref=calibration[0];
-  if(ref&&(now-calibration.at(-1).t>300||Math.abs(sw/ref.sw-1)>.16||Math.hypot(cx-ref.cx,(cy-ref.cy)/aspect)>Math.max(.035,.24*sw)))calibration=[];
-  calibration.push({cx,cy,sw,t:now});
-  const elapsed=now-calibration[0].t;
-  if(elapsed<750||calibration.length<6){
-    sensorState('searching','HOLD STILL');progress(elapsed/750);
-    return false;
-  }
-  const median=key=>calibration.map(x=>x[key]).sort((a,b)=>a-b)[Math.floor(calibration.length/2)];
-  frontLock.player={cx:median('cx'),cy:median('cy'),sw:median('sw'),lastSeen:now};
-  calibration=[];progress(null);resetGesture();return true;
+  const lp=frontLock.player;
+  const dist=Math.hypot(cx-lp.cx,cy-lp.cy);
+  // Reject sudden jump to a smaller/background person or someone far off to the side
+  if(sw<lp.sw*.70||dist>.28)return false;
+  // Smoothly track the locked front shooter
+  lp.cx=lp.cx*.72+cx*.28;
+  lp.cy=lp.cy*.72+cy*.28;
+  lp.sw=lp.sw*.80+sw*.20;
+  lp.lastSeen=now;
+  return true;
 }
 
 const lc=$('landmarks').getContext('2d');let detectionTimer=0;
@@ -1703,7 +1711,7 @@ function loadScript(src){
   })
 }
 function stopCamera(){
-  motionReset=null;cameraToken++;handActive=false;handBusy=false;cancelAnimationFrame(rafHand);
+  cameraToken++;handActive=false;handBusy=false;cancelAnimationFrame(rafHand);
   if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
   if(tracker){const old=tracker;tracker=null;Promise.resolve(old.close()).catch(()=>{})}
   $('video').srcObject=null;clearTimeout(detectionTimer);$('video').hidden=true;$('camIdle').hidden=false;
@@ -1711,103 +1719,69 @@ function stopCamera(){
   sensorState('off','CAMERA OFF');setIcon('camera','cameraoff','Turn camera on',false);
   $('hint').textContent=hint();resetGesture();update();
 }
-// Offline fallback. Require movement into a lower zone, a brief set, then a lift.
-// Coordinates are mirrored once here, so A and B follow the player's preview.
-function createMotionSequence(){
-  let zone=null,entered=0,quiet=0,armed=false,high=0,last=-Infinity,meter=null;
-  function reset(){zone=null;armed=false;quiet=high=0;last=-Infinity;meter=null}
-  function step(bands,now,threshold){
-    if(now-last>260)reset();
-    last=now;
-    const totals=bands.map(b=>b.low+b.high),i=Number(totals[1]>totals[0]);
-    const all=totals[0]+totals[1];
-    const idle=()=>{reset();return {state:'start'}};
-    if(all>235||Math.min(...totals)>Math.max(threshold,Math.max(...totals)*.60))return idle();
-    if(zone===null){
-      if(bands[i].low<threshold||bands[i].high>threshold*.5)return {state:'start'};
-      zone=i;entered=now;quiet=0;
-    }
-    const b=bands[zone];
-    if(now-entered>2400||totals[1-zone]>threshold*1.35)return idle();
-    if(!armed){
-      if(b.high>=threshold)return idle();
-      if(all<threshold*.65){if(!quiet)quiet=now}
-      else quiet=0;
-      if(quiet&&now-quiet>=110)armed=true;
-      return {state:armed?'ready':'hold',zone};
-    }
-    if(b.high>=threshold&&b.high>totals[1-zone]*1.45){
-      if(!high)meter=ft.val;
-      if(++high>=2){const result={state:'shoot',zone,meter};reset();return result}
-    }else high=0;
-    return {state:'ready',zone};
-  }
-  return {reset,step};
-}
 function startMotionFallback(token){
-  clearTimeout(detectionTimer);
-  resetGesture();resetFrontLock();frontLock.lastCrop=false;
   const mc=document.createElement('canvas');mc.width=64;mc.height=48;
-  const mctx=mc.getContext('2d',{willReadFrequently:true}),seq=createMotionSequence();
-  let prev=null,t0=0,lastVideo=-1,noise=[],threshold=0,prevPhase='';
-  motionReset=()=>{prev=null;t0=0;noise=[];threshold=0;seq.reset()};
+  const mctx=mc.getContext('2d',{willReadFrequently:true});
+  let prev=null,coolUntil=0;
   handActive=true;handBusy=false;setIcon('camera','camera','Turn camera off',true);
-  sensorState('searching','HOLD STILL');
-  $('status').textContent='Motion mode · Hold your hand in a lower box, then lift it into the upper box.';
-  $('hint').textContent=hint();
-  function drawZones(r){
+  sensorState('detected','MOTION READY • CENTER FRONT ONLY');
+  $('status').textContent='Using built-in motion sensor (offline-ready). Only the center front zone triggers shots!';
+  $('hint').textContent=mode==='free'?'Raise or wave your hand in the center box when the bar hits GREEN!':'Wave LEFT or RIGHT hand high in the center box to shoot!';
+  function drawMotionZones(leftHot,rightHot){
     lc.clearRect(0,0,320,240);
-    for(let i=0;i<2;i++){
-      const x=i?170:frontLock.enabled?50:20,w=frontLock.enabled?100:130;
-      for(const top of [true,false]){
-        const active=r.zone===i,ready=r.state==='ready',on=active&&(ready===top);
-        lc.strokeStyle=on?'#4dff9b':active?'#ffe380':'#ffffff88';
-        lc.lineWidth=on?4:1.6;lc.strokeRect(x,top?24:105,w,top?71:70);
-        if(on){lc.fillStyle='#4dff9b30';lc.fillRect(x,top?24:105,w,top?71:70)}
-      }
+    drawFrontZoneOverlay(true);
+    const xL=frontLock.enabled?frontLock.cropX*320+6:14;
+    const wC=frontLock.enabled?frontLock.cropW*320-12:292;
+    if(mode==='free'){
+      lc.strokeStyle=leftHot||rightHot?'#4dff9b':'rgba(77,255,155,.55)';
+      lc.lineWidth=3;lc.strokeRect(xL,32,wC,96);
+    }else{
+      const half=wC/2-4;
+      lc.strokeStyle=leftHot?'#00e5ff':'rgba(0,229,255,.45)';lc.lineWidth=3;lc.strokeRect(xL,32,half,100);
+      lc.strokeStyle=rightHot?'#ff7a3d':'rgba(255,122,61,.45)';lc.lineWidth=3;lc.strokeRect(xL+half+8,32,half,100);
     }
   }
   function mLoop(){
     if(!handActive||token!==cameraToken)return;
-    rafHand=requestAnimationFrame(mLoop);
     const vid=$('video');
-    if(vid.readyState<2||vid.currentTime===lastVideo)return;
-    lastVideo=vid.currentTime;
-    mctx.drawImage(vid,0,0,64,48);
-    const data=mctx.getImageData(0,0,64,48).data;
-    if(!prev){prev=data;return}
-    const now=performance.now(),bands=[{high:0,low:0},{high:0,low:0}];
-    const margin=frontLock.enabled?10:4;
-    for(let y=5;y<35;y++){
-      if(y===19||y===20)continue;
-      for(let x=margin;x<64-margin;x++){
-        if(x>=30&&x<34)continue;
-        const k=(y*64+x)*4;
-        const diff=Math.abs(data[k]-prev[k])+Math.abs(data[k+1]-prev[k+1])+Math.abs(data[k+2]-prev[k+2]);
-        if(diff>85)bands[x>=32?0:1][y<19?'high':'low']++;
+    if(vid.readyState>=2){
+      mctx.drawImage(vid,0,0,64,48);
+      const data=mctx.getImageData(0,0,64,48).data;
+      if(prev&&!gamePaused()&&phase==='ready'&&$('modal').hidden&&$('raceModal').hidden&&$('confirmModal').hidden){
+        let leftM=0,rightM=0;
+        const xStart=frontLock.enabled?Math.floor(64*frontLock.cropX):4;
+        const xEnd=frontLock.enabled?Math.ceil(64*(frontLock.cropX+frontLock.cropW)):60;
+        for(let y=4;y<24;y++){
+          for(let x=xStart;x<xEnd;x++){
+            const idx=(y*64+x)*4;
+            const diff=Math.abs(data[idx]-prev[idx])+Math.abs(data[idx+1]-prev[idx+1])+Math.abs(data[idx+2]-prev[idx+2]);
+            if(diff>85){
+              if(x>=32)leftM++;else rightM++; // mirrored video
+            }
+          }
+        }
+        const now=performance.now();
+        const total=leftM+rightM;
+        const trig=frontLock.enabled?24:34;
+        drawMotionZones(leftM>trig*.65,rightM>trig*.65);
+        if(now>coolUntil){
+          if(mode==='free'&&total>trig){
+            coolUntil=now+900;
+            fire();
+            sensorState('detected','✓ MOTION SHOT RELEASED!');
+          }else if(mode!=='free'&&(leftM>trig||rightM>trig)){
+            setAim(leftM>=rightM?0:1);
+            coolUntil=now+900;
+            fire();
+            sensorState('detected','✓ MOTION SHOT • '+L[aim]);
+          }
+        }
+      }else{
+        drawMotionZones(false,false);
       }
+      prev=new Uint8ClampedArray(data);
     }
-    prev=data;
-    const total=bands.reduce((s,b)=>s+b.high+b.low,0);
-    if(!threshold){
-      if(!t0||total>55){t0=now;noise=[]}
-      noise.push(total);
-      progress((now-t0)/750);drawZones({});
-      if(now-t0>=750&&noise.length>=6){
-        threshold=Math.min(32,Math.max(9,Math.ceil(noise.sort((a,b)=>a-b)[Math.floor(noise.length*.8)]*.75+6)));
-        progress(null);
-      }else return;
-    }
-    const live=!gamePaused()&&phase==='ready'&&$('modal').hidden&&$('raceModal').hidden&&$('confirmModal').hidden&&$('homeMenu').hidden;
-    if(!live||prevPhase!==phase){seq.reset();poseAimValid=false}
-    prevPhase=phase;
-    const r=live?seq.step(bands,now,threshold):{state:'idle'};
-    poseAimValid=r.state==='ready'||r.state==='shoot';
-    if(r.zone!==undefined)setAim(r.zone);
-    drawZones(r);
-    sensorState('detected',({start:'LOWER BOX',hold:'HOLD STILL',ready:'LIFT NOW',shoot:'RELEASED',idle:gamePaused()?'MOTION  ·  SPACE':'MOTION'})[r.state]);
-    if(r.state==='shoot')fire(r.meter);
-    update();
+    rafHand=requestAnimationFrame(mLoop);
   }
   mLoop();
 }
@@ -1838,48 +1812,47 @@ async function camera(){
       tracker=new window.Pose({locateFile:f=>'https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/'+f});
       tracker.setOptions({modelComplexity:0,smoothLandmarks:true,enableSegmentation:false,minDetectionConfidence:.55,minTrackingConfidence:.55});
       tracker.onResults(r=>{
-        if(token!==cameraToken||motionReset||frontLock.lastCrop!==frontLock.enabled)return;
+        if(token!==cameraToken)return;
         const h=r.poseLandmarks,now=performance.now();clearTimeout(detectionTimer);
-        if(!acceptFrontPlayer(h,now))return;
+        if(!h){
+          if(gesture.isLocked()&&!gamePaused()&&phase==='ready'){processGesture(null,now);return}
+          if(frontLock.player&&now-frontLock.player.lastSeen>1100)resetFrontLock();
+          sensorState('searching',frontLock.enabled?'STEP INTO CENTER FRONT BOX':'STEP BACK • SHOW UPPER BODY');resetGesture();update();return;
+        }
+        if(!acceptFrontPlayer(h,now)){
+          // Ignore background or side bystanders without breaking active lock immediately
+          if(frontLock.player&&now-frontLock.player.lastSeen<=1100){
+            sensorState('searching','🔒 WAITING FOR FRONT PLAYER');
+          }else{
+            sensorState('searching','STEP FORWARD INTO CENTER BOX');
+            resetGesture();update();
+          }
+          return;
+        }
         detectionTimer=setTimeout(()=>{if(handActive){resetFrontLock();sensorState('searching',frontLock.enabled?'STEP INTO CENTER FRONT BOX':'STEP BACK • SHOW UPPER BODY');resetGesture();update()}},850);
         processGesture(h,now);
         if($('camBox').dataset.state==='detected')showHand(h);
       });
       handActive=true;handBusy=false;setIcon('camera','camera','Turn camera off',true);
       sensorState('searching',frontLock.enabled?'STEP INTO CENTER FRONT BOX':'STEP BACK • SHOW UPPER BODY');$('hint').textContent=hint();
-      let lastVideo=-1,poseReady=false;
-      async function trackFrame(image){
-        if(poseReady)return tracker.send({image});
-        let expiry;
-        try{
-          await Promise.race([tracker.send({image}),new Promise((_,reject)=>{
-            expiry=setTimeout(()=>reject(Error('Pose model timed out')),14000);
-          })]);
-          poseReady=true;
-        }finally{clearTimeout(expiry)}
-      }
       async function loop(){
         if(!handActive||token!==cameraToken||!tracker)return;
         try{
           const vid=$('video');
-          if(vid.readyState<2||vid.currentTime===lastVideo){rafHand=requestAnimationFrame(loop);return}
-          lastVideo=vid.currentTime;
           if(frontLock.enabled&&vid.videoWidth>0&&vid.videoHeight>0){
             // Physically crop center corridor so people on the sides are invisible to Pose
             const sx=Math.round(vid.videoWidth*frontLock.cropX);
             const sw=Math.round(vid.videoWidth*frontLock.cropW);
-            const outW=Math.round(sw*384/vid.videoHeight);
-            if(poseCanvas.width!==outW||poseCanvas.height!==384){poseCanvas.width=outW;poseCanvas.height=384}
             poseCtx.drawImage(vid,sx,0,sw,vid.videoHeight,0,0,poseCanvas.width,poseCanvas.height);
             frontLock.lastCrop=true;
-            await trackFrame(poseCanvas);
+            await tracker.send({image:poseCanvas});
           }else{
             frontLock.lastCrop=false;
-            await trackFrame(vid);
+            await tracker.send({image:vid});
           }
         }
         catch{
-          if(token===cameraToken){const old=tracker;tracker=null;startMotionFallback(token);Promise.resolve().then(()=>old?.close()).catch(()=>{})}
+          if(token===cameraToken){tracker=null;startMotionFallback(token)}
           return;
         }
         rafHand=requestAnimationFrame(loop);

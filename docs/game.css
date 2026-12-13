@@ -983,9 +983,8 @@ button.danger:hover:not(:disabled){background:linear-gradient(180deg,#7c1d38,#4b
 .cam{position:relative}
 .cam .camIdle{color:#90a9ce;gap:6px;font-size:12px}
 .camIdle svg{width:30px;margin:auto}
-#calProgress{position:absolute;inset:auto 0 0;height:4px;background:#40e5ed;transform-origin:left;pointer-events:none}
 .cam .court-camera-tools{position:absolute;top:5px;right:5px;display:flex;gap:3px;opacity:0;pointer-events:none;transition:opacity .16s}
-.shell:not(.court-view) .court-camera-tools button:not(#calibrate){display:none}
+.shell:not(.court-view) .court-camera-tools{display:none}
 .cam.show-tools .court-camera-tools,.cam:focus-within .court-camera-tools,.cam:hover .court-camera-tools{opacity:1;pointer-events:auto}
 .court-view .cam .court-camera-tools{top:5px;right:5px;gap:3px;opacity:0;pointer-events:none}
 .court-view .cam:is(.show-tools,:focus-within) .court-camera-tools{opacity:1;pointer-events:auto}
