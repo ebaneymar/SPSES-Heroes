@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SPSES Heroes V7.4.0 • Classroom Arcade &amp; Team Race</title>
+<title>SPSES Heroes V7.4.1 • Classroom Arcade &amp; Team Race</title>
 <meta name="theme-color" content="#080b18">
 <meta name="description" content="Play the SPSES Heroes basketball quiz, free shoot, and classroom team race.">
 <link rel="icon" type="image/png" href="./icons/app-192.png">
@@ -110,7 +110,7 @@
 
     <section class="arena">
       <canvas id="court" tabindex="0" width="1280" height="600" aria-label="Basketball court with answer hoops"></canvas>
-      <canvas id="shootMeter" width="202" height="504" role="img" aria-label="Shooting power bar. Release in the green zone."></canvas>
+      <canvas id="shootMeter" width="202" height="504" role="img" aria-label="Shooting power bar. Shoot in the green zone."></canvas>
       <span id="courtTimer" aria-hidden="true" hidden></span>
       <div class="toast" id="toast" hidden></div>
       <div class="timeoutX" id="timeoutX" hidden aria-live="assertive">
@@ -211,7 +211,7 @@
         <button type="button" data-home-mode="free">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3v18M5.6 5.6c8.5 2 10.8 4.3 12.8 12.8M18.4 5.6c-8.5 2-10.8 4.3-12.8 12.8"/></svg>
           <strong>Free Shoot</strong>
-          <small>Raise both arms to shoot</small>
+          <small>Raise both arms in green</small>
         </button>
         <button type="button" data-home-mode="team">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 4a3 3 0 0 1 0 6m1 3a5 5 0 0 1 4 5v2"/></svg>
@@ -224,7 +224,7 @@
       </section>
       <section id="homeSettings" hidden aria-labelledby="settingsTitle">
         <h2 id="settingsTitle">Settings</h2>
-        <p class="versionLine">SPSES Heroes · Version <strong id="appVersion">7.4.0</strong></p>
+        <p class="versionLine">SPSES Heroes · Version <strong id="appVersion">7.4.1</strong></p>
         <fieldset class="themePicker">
           <legend>Theme</legend>
           <div class="themeOptions">

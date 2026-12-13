@@ -97,7 +97,7 @@ function resetFreeMeter(now=performance.now()){
   if(hitBtn)hitBtn.classList.remove('holding');
 }
 function updateFreeMeter(t){
-  if(mode!=='free'||handActive||phase!=='ready'||ft.locked||gamePaused()){
+  if(mode!=='free'||phase!=='ready'||ft.locked||gamePaused()){
     ft.lastT=t;
     return;
   }
@@ -780,7 +780,7 @@ function hoop(i,x){
   const curQ=runQs[idx]||qs[0];
   const free=mode==='free';
   const active=i===aim&&phase!=='done'&&(free||!handActive||phase!=='ready'||poseAimValid);
-  const locked=targetGreen(i)&&(!courtView||mode!=='free'||handActive||ftZone(ft.locked?ft.lockedVal:ft.val)==='green');
+  const locked=targetGreen(i)&&(mode!=='free'||ftZone(ft.locked?ft.lockedVal:ft.val)==='green');
   const accent=free?'#ffb830':(i===0?'#00e5ff':'#ff7a3d');
   let col=locked?GREEN:accent;
   if(phase==='feedback'&&!free&&(!race.running||lastOK)&&i===curQ[3])col='#4dff9b';
@@ -959,7 +959,7 @@ function pos(p){
 }
 
 function drawFreeThrowMeter(t,ctx){
-  if(mode!=='free'||handActive||phase==='idle'||phase==='done')return;
+  if(mode!=='free'||phase==='idle'||phase==='done')return;
   const cfg=ftCfg();
   const v=ft.locked?ft.lockedVal:ft.val;
   const zone=ftZone(v);
@@ -972,7 +972,7 @@ function drawFreeThrowMeter(t,ctx){
   if(ctx===meterContext)ctx.translate(-827,-42);
   // Outer dark glass panel
   ctx.fillStyle='rgba(7,13,28,.88)';
-  ctx.strokeStyle=ft.locked?(inGreen?'#4dff9b':'#ff6b7a'):(inGreen?'#4dff9b':(ft.holding?'#ffd45a':'rgba(255,255,255,.26)'));
+  ctx.strokeStyle=ft.locked?(inGreen?'#4dff9b':zone==='low-near'?'#ffd45a':'#ff6b7a'):(inGreen?'#4dff9b':(ft.holding?'#ffd45a':'rgba(255,255,255,.26)'));
   ctx.lineWidth=inGreen||ft.holding?3.5:2;
   if(inGreen&&!ft.locked){ctx.shadowColor='#4dff9b';ctx.shadowBlur=18+pulse*10}
   else if(ft.holding&&!ft.locked){ctx.shadowColor='#ffd45a';ctx.shadowBlur=14}
@@ -983,7 +983,9 @@ function drawFreeThrowMeter(t,ctx){
   ctx.textAlign='center';ctx.textBaseline='middle';
   ctx.font='900 15px system-ui,sans-serif';
   ctx.fillStyle=inGreen?'#7dffb3':(ft.holding?'#ffe066':'#cbd5e1');
-  ctx.fillText(ft.locked?(inGreen?'GREEN!':'MISSED'):(inGreen?'RELEASE!':ctx===meterContext?'POWER':'SHOT METER'),barX+barW/2,panelY+24);
+  const result=inGreen?'GREEN!':zone==='low-near'?'ALMOST!':'MISSED';
+  const action=handActive?'ARMS UP!':'RELEASE!';
+  ctx.fillText(ft.locked?result:(inGreen?action:ctx===meterContext?'POWER':'SHOT METER'),barX+barW/2,panelY+24);
 
   // Track background & zones (clipped to rounded rect)
   ctx.save();
@@ -1063,7 +1065,7 @@ function drawFreeThrowMeter(t,ctx){
   if(ctx===meterContext){ctx.restore();return}
   // Footer status pill
   const footY=barY+barH+28;
-  let footText=ft.holding?(inGreen?'RELEASE NOW!':'WAIT FOR GREEN'):(inGreen?'RELEASE NOW!':'HOLD & RELEASE');
+  let footText=inGreen?action:(handActive||ft.holding?'WAIT FOR GREEN':'HOLD & RELEASE');
   let footBg='rgba(255,255,255,.1)';
   let footCol='#e2e8f0';
   if(ft.locked){
@@ -1092,7 +1094,7 @@ function paintGame(t){
     const dest=hx(),sx=mode==='quiz'?STARTX:640,y=STARTY+Math.sin(t/300)*3;
     ellipse(sx,548,41,9,'#583a2e55');
     if(phase==='ready'&&!gamePaused()&&targetReady()&&!(courtView&&mode==='free')){
-      const freeGreen=mode==='free'&&(handActive||ftZone(ft.val)==='green');
+      const freeGreen=mode==='free'&&ftZone(ft.val)==='green';
       const arcCol=mode==='free'?(freeGreen?'#4dff77':'#ffb830'):(onFire?'#ffae33':'#4dff77');
       const arcGlow=mode==='free'?(freeGreen?GREEN:'#ff9d2e'):(onFire?'#ff7b1c':GREEN);
       c.save();c.beginPath();
@@ -1166,10 +1168,9 @@ function render(){
   $('shell').classList.toggle('free-shoot',free);
   $('qtext').classList.toggle('long-question',!free&&String(curQ[0]).length>80);
   const raise=free&&handActive;
-  $('shootMeter').hidden=raise;
   $('hit').hidden=raise;
-  cv.setAttribute('aria-label',raise?'Raise both arms to shoot':free?'Hold and release to shoot':'Basketball court with answer hoops');
-  $('qtext').textContent=raise?'Raise both hands above your head to shoot!':free?(ft.endless?'🎄 Party Free-Throw Line — Release in the GREEN!':'Free-Throw Challenge — Release in the GREEN!'):curQ[0];
+  cv.setAttribute('aria-label',raise?'Raise both arms in green to shoot':free?'Hold and release to shoot':'Basketball court with answer hoops');
+  $('qtext').textContent=raise?'Raise both arms when the bar is green!':free?(ft.endless?'🎄 Party Free-Throw Line — Release in the GREEN!':'Free-Throw Challenge — Release in the GREEN!'):curQ[0];
   $('qnum').textContent=free?'FREE SHOOT':'QUESTION '+String(idx+1).padStart(2,'0');
   $('round').textContent=free?(ft.endless?'SHOT #'+(idx+1):(idx+1)+'/10'):((idx+1)+'/'+runQs.length);
   $('hit').textContent=free?'🏀 HOLD & RELEASE':'🏀 SHOOT';
@@ -1191,7 +1192,7 @@ function render(){
       btn.type='button';
       btn.className='ft-pill'+(ft.speedKey===key?' active':'');
       btn.textContent=cfg.label;
-      btn.addEventListener('click',()=>{ft.speedKey=key;render();focusGame()});
+      btn.addEventListener('click',()=>{if(!ft.locked){gesture.cancel();ft.speedKey=key;render()}focusGame()});
       spdGrp.append(btn);
     }
     const modeGrp=document.createElement('div');modeGrp.className='ft-group';
@@ -1207,7 +1208,6 @@ function render(){
     modeGrp.append(partyBtn);
     const tip=document.createElement('div');
     tip.className='ft-tip';
-    spdGrp.hidden=raise;
     tip.textContent=raise?'Lower both arms between shots.':'Hold SHOOT / ENTER & release in GREEN • 3+ streak = 🔥 ON FIRE';
     bar.append(spdGrp,modeGrp,tip);
     $('choices').append(bar);
@@ -1242,12 +1242,13 @@ function points(){
 
 function hint(){
   if(gamePaused())return 'Press SPACE or tap the overlay to start / resume.';
-  if(mode==='free')return handActive?'Raise both arms to shoot. Lower them to play again. SPACE pauses.':'Hold SHOOT, court, or ENTER and release when the bar is in GREEN! SPACE pauses.';
+  if(mode==='free')return handActive?'Lift both hands above your head to shoot. Lower them between shots.':'Hold SHOOT, court, or ENTER and release when the bar is in GREEN! SPACE pauses.';
   if(handActive)return 'Raise both arms and tilt them together. Left shoots A. Right shoots B.';
   return 'Aim with A/B or arrows. Press ENTER to shoot. SPACE pauses.';
 }
 
-function fire(raisedArms=false){
+function fire(liftPower=null){
+  const raisedArms=liftPower!==null;
   if(gamePaused()||(race.session&&!race.running)||phase!=='ready'||!$('modal').hidden||!$('raceModal').hidden||!$('confirmModal').hidden)return;
   const curQ=runQs[idx]||qs[0];
   let willScore=aim===curQ[3];
@@ -1255,7 +1256,7 @@ function fire(raisedArms=false){
   let zone='';
   if(mode==='free'){
     ft.locked=true;
-    ft.lockedVal=raisedArms?1:ft.val;
+    ft.lockedVal=liftPower??ft.val;
     ft.holding=false;
     $('hit').classList.remove('holding');
     zone=ftZone(ft.lockedVal);
@@ -1267,7 +1268,7 @@ function fire(raisedArms=false){
   shot={
     x:mode==='quiz'?STARTX:640,
     y:STARTY,
-    dest:willScore?hx():hx()+bounceSide*38,
+    dest:willScore?hx():hx()+bounceSide*(zone==='low'?70:38),
     target:aim,
     willScore,
     bounceSide,
@@ -1275,7 +1276,7 @@ function fire(raisedArms=false){
     start:performance.now(),
     crossed:false
   };
-  $('hint').textContent=mode==='free'&&!raisedArms?(willScore?'GREEN RELEASE! Ball in the air…':'Off the mark! Ball in the air…'):'Ball in the air…';
+  $('hint').textContent=mode==='free'?(willScore?'GREEN RELEASE! Ball in the air…':'Off the mark! Ball in the air…'):'Ball in the air…';
   ensureAudio();
 }
 
@@ -1301,7 +1302,8 @@ function impact(t){
   const toast=$('toast');
   const z=shot?shot.ftZone:'';
   if(shot?.raisedArms){
-    toast.textContent=streak>=3?`🔥 ON FIRE! +${gain} PTS`:`SWISH! +${gain} PTS`;
+    toast.textContent=lastOK?(streak>=3?`🔥 ON FIRE! +${gain} PTS`:`SWISH! +${gain} PTS`):
+      z==='low-near'?'ALMOST! • YELLOW':'MISS • RED';
     $('hint').textContent='Lower both arms for the next shot.';
   }else if(mode==='free'){
     const missMsg=z==='low-near'?'ALMOST! AIM HIGHER INTO GREEN!':'TOO LOW! IN THE RED — CLANK!';
@@ -1313,6 +1315,7 @@ function impact(t){
   }
   toast.style.color=lastOK?(streak>=3?'#ffe066':'#a8ffbb'):'#ffb3b3';
   toast.style.borderColor=lastOK?(streak>=3?'#ff9d2e':'#50ff83'):'#ff7b82';
+  if(z==='low-near'){toast.style.color='#ffe79c';toast.style.borderColor='#ffc64a'}
   toast.hidden=false;
   const px=shot?shot.dest:hx();
   for(let i=0;i<44;i++){
@@ -1583,13 +1586,14 @@ $('save').addEventListener('click',async()=>{
   selectMode('quiz');
 });
 
-// Free Shoot uses a short confirmation across frames, with no timed release.
+// Score the first overhead frame. Confirmation filters out brief tracking noise
+// without moving a well-timed shot into another bar zone.
 // Keep the latch through pauses, tracking gaps and the shot animation.
 function createFreeShotGesture(){
-  let blocked=false,upSince=null,downSince=null,last=-Infinity;
+  let blocked=false,upSince=null,downSince=null,last=-Infinity,power=0;
   function cancel(){upSince=downSince=null;last=-Infinity}
   function reset(){cancel();blocked=false}
-  function step(p,now,aspect=4/3,live=true){
+  function step(p,now,aspect=4/3,live=true,meter=ft.val){
     const visible=i=>p?.[i]&&Number.isFinite(p[i].x)&&Number.isFinite(p[i].y)&&(p[i].visibility??1)>=.5;
     if(![11,12,15,16].every(visible)){cancel();return {state:'show'}}
     if(now-last>320||now<last)cancel();
@@ -1608,10 +1612,10 @@ function createFreeShotGesture(){
       return {state:blocked?'lower':'raise'};
     }
     if(!live||Math.min(a,b)<head){upSince=null;return {state:'raise'}}
-    if(upSince===null)upSince=now;
+    if(upSince===null){upSince=now;power=meter}
     if(now-upSince<80)return {state:'ready'};
     blocked=true;upSince=null;
-    return {state:'shoot'};
+    return {state:'shoot',power};
   }
   return {step,cancel,reset};
 }
@@ -1677,12 +1681,12 @@ function createArmTilt(){
   return {step,cancel,reset};
 }
 
-function processGesture(p,now){
+function processGesture(p,now,meter=ft.val){
   handDetected=true;
   const live=!gamePaused()&&phase==='ready'&&$('modal').hidden&&$('raceModal').hidden&&$('confirmModal').hidden&&$('homeMenu').hidden;
   const rawAsp=($('video').videoWidth||320)/($('video').videoHeight||240);
   const aspect=frontLock.lastCrop?rawAsp*frontLock.cropW:rawAsp;
-  const lift=mode==='free'?gesture.step(p,now,aspect,live):null;
+  const lift=mode==='free'?gesture.step(p,now,aspect,live,meter):null;
   const tilt=mode==='free'?null:armTilt.step(p,now,aspect,live);
   if(!live){
     poseAimValid=false;
@@ -1703,7 +1707,7 @@ function processGesture(p,now){
     update();return;
   }
   poseAimValid=lift.state==='ready'||lift.state==='shoot';
-  if(lift.state==='shoot')fire(true);
+  if(lift.state==='shoot')fire(lift.power);
   const cue={show:'SHOW BOTH HANDS',raise:'RAISE BOTH ARMS',ready:'✓ READY',shoot:'✓ SHOT',lower:'LOWER BOTH ARMS'};
   sensorState('detected',cue[lift.state]);
   if(phase==='ready')$('hint').textContent=lift.state==='lower'?'Lower both arms before the next shot.':hint();
@@ -1861,7 +1865,7 @@ async function camera(){
       if(token!==cameraToken)return;
       tracker=new window.Pose({locateFile:f=>'https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/'+f});
       tracker.setOptions({modelComplexity:0,smoothLandmarks:true,enableSegmentation:false,minDetectionConfidence:.55,minTrackingConfidence:.55});
-      let sentMode=mode, sentLock=frontLock.enabled, sentLive=false, pendingModel=0;
+      let sentMode=mode, sentLock=frontLock.enabled, sentLive=false, sentPower=0, pendingModel=0;
       tracker.onResults(r=>{
         clearTimeout(pendingModel);
         if(token!==cameraToken||!tracker||sentMode!==mode||sentLock!==frontLock.enabled)return;
@@ -1883,7 +1887,7 @@ async function camera(){
           return;
         }
         detectionTimer=setTimeout(()=>{if(handActive){resetFrontLock();sensorState('searching',frontLock.enabled?'STEP INTO CENTER FRONT BOX':'STEP BACK • SHOW UPPER BODY');resetGesture();update()}},850);
-        processGesture(h,now);
+        processGesture(h,now,sentPower);
         if($('camBox').dataset.state==='detected')showHand(h);
       });
       handActive=true;handBusy=false;setIcon('camera','camera','Turn camera off',true);
@@ -1903,8 +1907,8 @@ async function camera(){
         if(!handActive||token!==cameraToken||!tracker)return;
         try{
           const vid=$('video');
-          if(mode!=='free'&&(vid.readyState<2||vid.currentTime===lastTime)){rafHand=requestAnimationFrame(loop);return}
-          lastTime=vid.currentTime;sentMode=mode;sentLock=frontLock.enabled;
+          if(vid.readyState<2||vid.currentTime===lastTime){rafHand=requestAnimationFrame(loop);return}
+          lastTime=vid.currentTime;sentMode=mode;sentLock=frontLock.enabled;sentPower=ft.val;
           sentLive=!gamePaused()&&phase==='ready'&&$('modal').hidden&&$('confirmModal').hidden&&$('raceModal').hidden;
           if(frontLock.enabled&&vid.videoWidth>0&&vid.videoHeight>0){
             // Physically crop center corridor so people on the sides are invisible to Pose
