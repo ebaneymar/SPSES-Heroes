@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SPSES Heroes V7.3.2 • Classroom Arcade &amp; Team Race</title>
+<title>SPSES Heroes V7.4.0 • Classroom Arcade &amp; Team Race</title>
 <meta name="theme-color" content="#080b18">
 <meta name="description" content="Play the SPSES Heroes basketball quiz, free shoot, and classroom team race.">
 <link rel="icon" type="image/png" href="./icons/app-192.png">
@@ -184,8 +184,10 @@
 
   <!-- Home Menu Modal -->
   <div id="homeMenu" class="modal homeMenu" role="dialog" aria-label="Home menu" aria-modal="true" hidden>
+    <canvas id="menuLights" width="1920" height="450" aria-hidden="true"></canvas>
     <div class="panel">
       <section id="homeLanding" aria-label="SPSES Heroes">
+        <div class="holidayGreeting" lang="fil">Maligayang Pasko!</div>
         <img class="homeLogo" src="./assets/banner.jpg" alt="SPSES Heroes">
         <div class="homeMainActions">
           <button type="button" id="homeStart" class="primary">
@@ -209,7 +211,7 @@
         <button type="button" data-home-mode="free">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3v18M5.6 5.6c8.5 2 10.8 4.3 12.8 12.8M18.4 5.6c-8.5 2-10.8 4.3-12.8 12.8"/></svg>
           <strong>Free Shoot</strong>
-          <small>Release in the green zone</small>
+          <small>Raise both arms to shoot</small>
         </button>
         <button type="button" data-home-mode="team">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 4a3 3 0 0 1 0 6m1 3a5 5 0 0 1 4 5v2"/></svg>
@@ -222,7 +224,26 @@
       </section>
       <section id="homeSettings" hidden aria-labelledby="settingsTitle">
         <h2 id="settingsTitle">Settings</h2>
-        <p class="versionLine">SPSES Heroes · Version <strong id="appVersion">7.3.2</strong></p>
+        <p class="versionLine">SPSES Heroes · Version <strong id="appVersion">7.4.0</strong></p>
+        <fieldset class="themePicker">
+          <legend>Theme</legend>
+          <div class="themeOptions">
+            <label>
+              <input type="radio" name="theme" id="themeClassic" value="classic" checked>
+              <span class="themeCard">
+                <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#ffac43"/><path d="M3 15q16 6 34 10M25 3Q19 20 15 37M12 4Q22 20 4 28M28 36Q18 20 36 12" fill="none" stroke="#3e2131" stroke-width="2.2"/></svg>
+                Classic
+              </span>
+            </label>
+            <label>
+              <input type="radio" name="theme" id="themeChristmas" value="christmas">
+              <span class="themeCard">
+                <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="15" fill="#128062" stroke="#ffc958" stroke-width="2"/><path d="M20 1l5 13 14 1-11 9 4 14-12-8-12 8 4-14L1 15l14-1Z" fill="#ed3b4f" stroke="#ffe09b"/><path d="M20 5l3 12 12-1-11 6 5 12-9-9-9 9 5-12-11-6 12 1Z" fill="#ffca4d"/><circle cx="20" cy="20" r="4" fill="#fffce0"/></svg>
+                Christmas
+              </span>
+            </label>
+          </div>
+        </fieldset>
         <button class="primary" type="button" id="updateGame">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11a9 9 0 0 1 15.5-5.2L21 8m0-6v6h-6M21 13a9 9 0 0 1-15.5 5.2L3 16m0 6v-6h6"/></svg>
           Update Game

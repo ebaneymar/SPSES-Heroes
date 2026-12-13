@@ -1029,3 +1029,97 @@ button.danger:hover:not(:disabled){background:linear-gradient(180deg,#7c1d38,#4b
  .court-view .side{width:124px}
  .court-view .question{padding:4px 9px}
 }
+
+/* Theme chooser */
+.themePicker{border:0;min-width:0;margin:0 auto 24px;padding:0}
+.themePicker legend{font-weight:750;font-size:18px;padding:0 0 10px}
+.themeOptions{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.themeOptions label{position:relative;cursor:pointer}
+.themeOptions input{position:absolute;opacity:0;width:1px;height:1px}
+.themeCard{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+  padding:16px 3px;font-size:clamp(14px,2vw,17px);font-weight:750;border-radius:14px;
+  border:2px solid #ffffff35;background:radial-gradient(ellipse at top,#2b4070,#10182e 85%);
+}
+#themeChristmas + .themeCard{background:radial-gradient(ellipse at top,#146047,#072a25 85%)}
+.themeCard svg{width:38px;filter:drop-shadow(0 2px 6px #06142788)}
+.themeCard:hover{border-color:#fff9}
+.themeOptions :checked + .themeCard{border-color:#ffcf70;color:#ffdf92}
+.themeOptions :checked + .themeCard::before{
+  content:'✓';position:absolute;top:8px;right:9px;border-radius:50%;
+  width:20px;line-height:20px;font-weight:900;font-size:14px;background:#ffcf70;color:#132326
+}
+.themeOptions :focus-visible + .themeCard{outline:2px solid white;outline-offset:2px}
+#menuLights,.holidayGreeting{display:none}
+
+/* Paskong Pinoy */
+.shell[data-theme=christmas]{
+  background:radial-gradient(ellipse at 95% 0,#501c26,transparent 50%),
+    linear-gradient(145deg,#08473b,#021e1f 48%,#031517);
+  --trim:#f4c771;
+  --pine:linear-gradient(150deg,#0b4438fa,#032027fc 85%);
+}
+[data-theme=christmas] .homeMenu{
+  overflow:hidden;
+  background:linear-gradient(170deg,#00383190,#001d22a3 50%,#2d12175e),
+    url("./assets/arena.jpg") center/cover no-repeat #031f22;
+}
+[data-theme=christmas] .homeMenu::before{
+  content:"";position:absolute;inset:-240px 0 0;pointer-events:none;
+  background-image:radial-gradient(circle at 33px 88px,#fff 1.6px,transparent 2.5px),
+    radial-gradient(circle at 90px 37px,#fff9 1px,transparent 2px),
+    radial-gradient(circle at 130px 60px,#fff8 2px,transparent 3px);
+  background-size:189px 120px,119px 80px,243px 240px;
+}
+@media(prefers-reduced-motion:no-preference){
+  [data-theme=christmas] .homeMenu::before{animation:menuSnow 12s linear infinite}
+}
+@keyframes menuSnow{to{transform:translateY(240px)}}
+[data-theme=christmas] #menuLights{
+  display:block;position:absolute;top:0;left:0;width:100%;height:auto;pointer-events:none
+}
+[data-theme=christmas] .panel,[data-theme=christmas] .homeMenu .panel{
+  position:relative;background:var(--pine);border-color:#e5c77ab3;
+  box-shadow:0 18px 64px #0009,inset 0 0 24px #ffe6940a;
+}
+[data-theme=christmas] .homeMenu .panel{border:1px solid var(--trim)}
+[data-theme=christmas] .holidayGreeting{
+  display:flex;align-items:center;justify-content:center;gap:.6em;
+  font:italic bold clamp(21px,3vw,34px) Georgia,serif;color:#ffe19c;margin-bottom:18px;
+}
+.holidayGreeting::before,.holidayGreeting::after{content:'✦';font:normal 0.65em serif;color:var(--trim)}
+[data-theme=christmas] .homeLogo{mix-blend-mode:normal;border:1px solid #ffffff24}
+[data-theme=christmas] .primary{
+  background:linear-gradient(#d83144,#a90e29);color:#fff;border-color:#ffaf8b;
+  box-shadow:0 4px 0 #70091e,0 6px 18px #0004,inset 0 1px 1px #fff3
+}
+[data-theme=christmas] .primary:hover:not(:disabled){background:linear-gradient(#ed3848,#bd1931);box-shadow:0 0 18px #ff665455}
+[data-theme=christmas] .homeMenu button:not(.primary),
+[data-theme=christmas] .top .tools :is(.iconbtn,.modeicon){
+  background:linear-gradient(#115544,#06382f);border-color:#acd6b561;color:#ffefc6
+}
+[data-theme=christmas] .homeMenu button:not(.primary):hover,
+[data-theme=christmas] .top .tools :is(.iconbtn,.modeicon):hover{background:#14624d;border-color:var(--trim);box-shadow:0 0 12px #ffce7622}
+[data-theme=christmas] .homeModes button svg,[data-theme=christmas] .eyebrow{color:#ffcf70}
+[data-theme=christmas] .homeModes button small,[data-theme=christmas] .stat:not(.onfire) span{color:#d0e7df}
+[data-theme=christmas] :is(.question,.stat:not(.onfire),.racebar,#courtTimer){
+  background:var(--pine);border-color:#dfbc7399;box-shadow:0 4px 16px #0005
+}
+[data-theme=christmas] .question::before{background:linear-gradient(90deg,#e93b4d,#ffdc75,#36ca84)}
+[data-theme=christmas] .tag{background:linear-gradient(135deg,#ffeaad,#f8ae48);box-shadow:none}
+[data-theme=christmas]:not(.court-view) .arena{border-color:#f8cb788c;box-shadow:0 8px 28px #0006}
+@media(max-width:600px){
+  .themeOptions{gap:8px}
+  .themeOptions :checked + .themeCard::before{top:5px;right:4px;width:16px;line-height:16px;font-size:11px}
+}
+@media(min-width:540px) and (max-height:500px){
+  .homeMenu .panel:has(#homeSettings:not([hidden])){padding:12px 18px}
+  #homeSettings h2{font-size:24px;margin:0}
+  #homeSettings .versionLine{font-size:13px;margin:3px 0 8px}
+  .themePicker{margin-bottom:12px}
+  .themePicker legend{font-size:16px;padding-bottom:6px}
+  .themeCard{flex-direction:row;padding:10px 0;font-size:14px}
+  .themeCard svg{width:27px}
+  #homeSettings #updateGame,#homeSettings .homeBack{min-height:38px;font-size:16px;padding:7px 16px}
+  #homeSettings .homeBack{margin-top:12px}
+}

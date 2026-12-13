@@ -97,7 +97,7 @@ function resetFreeMeter(now=performance.now()){
   if(hitBtn)hitBtn.classList.remove('holding');
 }
 function updateFreeMeter(t){
-  if(mode!=='free'||phase!=='ready'||ft.locked||gamePaused()){
+  if(mode!=='free'||handActive||phase!=='ready'||ft.locked||gamePaused()){
     ft.lastT=t;
     return;
   }
@@ -200,7 +200,7 @@ function onQuizTimeout(t){
   shot=null;
   phase='feedback';
   feedbackAt=t;
-  armTilt.cancel();gesture.reset();
+  armTilt.cancel();gesture.cancel();
   poseAimValid=false;
   $('hit').disabled=true;
   points();
@@ -589,7 +589,7 @@ function selectMode(value){
   closeRace();normalPaused=false;
   race.session=value==='team';race.active=null;
   mode=value==='free'?'free':'quiz';
-  resetFrontLock();armTilt.reset();
+  resetFrontLock();armTilt.reset();gesture.reset();
   runQs=qs;
   $('mode').value=value;$('homeMenu').hidden=true;updateModeIcon();
   if(race.session){
@@ -616,7 +616,7 @@ $('raceClear').addEventListener('click',async()=>{
 });
 $('teamForm').addEventListener('submit',e=>{e.preventDefault();addTeam($('teamInput').value)});
 
-function resetGesture(){armTilt.cancel();gesture.reset();handDetected=false;poseAimValid=false}
+function resetGesture(){armTilt.cancel();gesture.cancel();handDetected=false;poseAimValid=false}
 const GREEN='#56ff79';
 function targetReady(){return (!handActive&&!handBusy)||poseAimValid}
 function targetGreen(i){return !gamePaused()&&i===aim&&((phase==='ready'&&targetReady())||phase==='shoot')}
@@ -629,6 +629,88 @@ function rect(x,y,w,h,r,fill,stroke,lw=1){c.beginPath();c.roundRect(x,y,w,h,r);i
 function ellipse(x,y,a,b,fill,stroke,w=1){c.beginPath();c.ellipse(x,y,a,b,0,0,Math.PI*2);if(fill){c.fillStyle=fill;c.fill()}if(stroke){c.strokeStyle=stroke;c.lineWidth=w;c.stroke()}}
 function text(t,x,y,size,col,weight=800){c.font=`${weight} ${size}px Century Gothic, Trebuchet MS, Arial`;c.textAlign='center';c.textBaseline='middle';c.fillStyle=col;c.fillText(t,x,y)}
 function fitted(t,x,y,max,size,col){c.font=`800 ${size}px Trebuchet MS, Arial`;while(c.measureText(t).width>max&&size>12){size--;c.font=`800 ${size}px Trebuchet MS, Arial`}if(c.measureText(t).width>max){while(t.length&&c.measureText(t+'…').width>max)t=t.slice(0,-1);t+='…'}text(t,x,y,size,col)}
+
+// Draw both sets of lanterns once. Only the menu has moving snow.
+function decorateChristmas(canvas,menu){
+  const g=canvas.getContext('2d');
+  g.save();
+  g.scale(canvas.width/W,canvas.width/W);
+  const gold='#ffe7a0';
+  function shape(fill,points){
+    g.beginPath();
+    points.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));
+    g.closePath();g.fillStyle=fill;g.fill();
+  }
+  function disc(x,y,r,fill){
+    g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fillStyle=fill;g.fill();
+  }
+  function parol(x,y,scale){
+    g.save();g.translate(x,y);g.scale(scale,scale);
+    g.fillStyle=gold;g.fillRect(-1,-y/scale,2,y/scale);
+    g.shadowColor='#ffae21';g.shadowBlur=22;
+    disc(0,0,42,gold);g.shadowBlur=0;disc(0,0,39,'#007458');
+    for(const side of [-1,1]){
+      g.save();g.scale(side,1);
+      for(let i=0;i<3;i++){
+        g.translate(1,11);
+        shape(i===1?'#ffd158':'#f4394a',[[24,22],[36,34],[32,43],[28,37],[20,43]]);
+      }
+      g.restore();
+    }
+    for(let i=0;i<5;i++){
+      shape('#00bd83',[[0,0],[6,-37],[33,-19]]);
+      shape(gold,[[0,-55],[15,-19],[0,0],[-15,-19]]);
+      shape('#f23141',[[0,-48],[12,-17],[0,0],[-12,-17]]);
+      shape('#ff8139',[[0,-47],[0,0],[-11,-17]]);
+      shape('#ffdb58',[[0,-36],[5,-11],[0,0],[-5,-11]]);
+      disc(20,-28,2.2,gold);
+      g.rotate(Math.PI*2/5);
+    }
+    disc(0,0,13,'#ffb737');disc(0,0,8,'#fffce7');
+    g.restore();
+  }
+  const spans=menu?4:5,span=W/spans,sag=menu?54:25;
+  const colors=['#ffdc75','#ff5055','#ffe7a4','#60f7b1'];
+  for(let i=0;i<spans;i++){
+    const x=i*span;
+    g.beginPath();g.moveTo(x,-2);g.quadraticCurveTo(x+span/2,sag*2,x+span,-2);
+    g.strokeStyle='#122723';g.lineWidth=4;g.stroke();
+    g.strokeStyle='#cb993d';g.lineWidth=1;g.stroke();
+    for(let k=1;k<12;k++){
+      const f=k/12,bx=x+span*f,by=4*sag*f*(1-f);
+      const color=colors[(k+i)%colors.length];
+      g.fillStyle='#19352c';g.fillRect(bx-2,by-2,4,7);
+      g.shadowColor=color;g.shadowBlur=menu?20:10;
+      disc(bx,by+7,menu?6:4,color);g.shadowBlur=0;
+      disc(bx-1,by+6,menu?2.8:1.7,'#fffbe4');
+    }
+  }
+  for(const x of [menu?154:120,menu?1126:1160])parol(x,menu?153:91,menu?1.55:.84);
+  g.restore();
+}
+const themeKey='spses_theme';
+let christmasArt=null;
+function applyTheme(value){
+  const festive=value==='christmas';
+  $('shell').dataset.theme=festive?'christmas':'classic';
+  $(festive?'themeChristmas':'themeClassic').checked=true;
+  if(festive&&!christmasArt){
+    decorateChristmas($('menuLights'),true);
+    christmasArt=document.createElement('canvas');
+    christmasArt.width=W;christmasArt.height=170;
+    decorateChristmas(christmasArt,false);
+  }
+}
+let savedTheme='classic';
+try{savedTheme=localStorage.getItem(themeKey)}catch{}
+applyTheme(savedTheme);
+for(const input of [$('themeClassic'),$('themeChristmas')]){
+  input.addEventListener('change',()=>{
+    if(!input.checked)return;
+    applyTheme(input.value);
+    try{localStorage.setItem(themeKey,input.value)}catch{}
+  });
+}
 
 let arenaImage=null;
 const referenceArena=new Image();
@@ -698,7 +780,7 @@ function hoop(i,x){
   const curQ=runQs[idx]||qs[0];
   const free=mode==='free';
   const active=i===aim&&phase!=='done'&&(free||!handActive||phase!=='ready'||poseAimValid);
-  const locked=targetGreen(i)&&(!courtView||mode!=='free'||ftZone(ft.locked?ft.lockedVal:ft.val)==='green');
+  const locked=targetGreen(i)&&(!courtView||mode!=='free'||handActive||ftZone(ft.locked?ft.lockedVal:ft.val)==='green');
   const accent=free?'#ffb830':(i===0?'#00e5ff':'#ff7a3d');
   let col=locked?GREEN:accent;
   if(phase==='feedback'&&!free&&(!race.running||lastOK)&&i===curQ[3])col='#4dff9b';
@@ -877,7 +959,7 @@ function pos(p){
 }
 
 function drawFreeThrowMeter(t,ctx){
-  if(mode!=='free'||phase==='idle'||phase==='done')return;
+  if(mode!=='free'||handActive||phase==='idle'||phase==='done')return;
   const cfg=ftCfg();
   const v=ft.locked?ft.lockedVal:ft.val;
   const zone=ftZone(v);
@@ -1003,13 +1085,14 @@ function drawFreeThrowMeter(t,ctx){
 
 function paintGame(t){
   bg();
+  if($('shell').dataset.theme==='christmas')c.drawImage(christmasArt,0,0);
   hoops().forEach((x,i)=>hoop(i,x));
   const onFire=streak>=3;
   if(phase==='ready'||phase==='idle'||(phase==='feedback'&&timedOut)){
     const dest=hx(),sx=mode==='quiz'?STARTX:640,y=STARTY+Math.sin(t/300)*3;
     ellipse(sx,548,41,9,'#583a2e55');
     if(phase==='ready'&&!gamePaused()&&targetReady()&&!(courtView&&mode==='free')){
-      const freeGreen=mode==='free'&&ftZone(ft.val)==='green';
+      const freeGreen=mode==='free'&&(handActive||ftZone(ft.val)==='green');
       const arcCol=mode==='free'?(freeGreen?'#4dff77':'#ffb830'):(onFire?'#ffae33':'#4dff77');
       const arcGlow=mode==='free'?(freeGreen?GREEN:'#ff9d2e'):(onFire?'#ff7b1c':GREEN);
       c.save();c.beginPath();
@@ -1082,8 +1165,11 @@ function render(){
   $('side').dataset.free=String(free);
   $('shell').classList.toggle('free-shoot',free);
   $('qtext').classList.toggle('long-question',!free&&String(curQ[0]).length>80);
-  cv.setAttribute('aria-label',free?'Hold and release to shoot':'Basketball court with answer hoops');
-  $('qtext').textContent=free?(ft.endless?'🎄 Party Free-Throw Line — Release in the GREEN!':'Free-Throw Challenge — Release in the GREEN!'):curQ[0];
+  const raise=free&&handActive;
+  $('shootMeter').hidden=raise;
+  $('hit').hidden=raise;
+  cv.setAttribute('aria-label',raise?'Raise both arms to shoot':free?'Hold and release to shoot':'Basketball court with answer hoops');
+  $('qtext').textContent=raise?'Raise both hands above your head to shoot!':free?(ft.endless?'🎄 Party Free-Throw Line — Release in the GREEN!':'Free-Throw Challenge — Release in the GREEN!'):curQ[0];
   $('qnum').textContent=free?'FREE SHOOT':'QUESTION '+String(idx+1).padStart(2,'0');
   $('round').textContent=free?(ft.endless?'SHOT #'+(idx+1):(idx+1)+'/10'):((idx+1)+'/'+runQs.length);
   $('hit').textContent=free?'🏀 HOLD & RELEASE':'🏀 SHOOT';
@@ -1121,7 +1207,8 @@ function render(){
     modeGrp.append(partyBtn);
     const tip=document.createElement('div');
     tip.className='ft-tip';
-    tip.textContent='Hold SHOOT / ENTER & release in GREEN • 3+ streak = 🔥 ON FIRE';
+    spdGrp.hidden=raise;
+    tip.textContent=raise?'Lower both arms between shots.':'Hold SHOOT / ENTER & release in GREEN • 3+ streak = 🔥 ON FIRE';
     bar.append(spdGrp,modeGrp,tip);
     $('choices').append(bar);
   }
@@ -1155,12 +1242,12 @@ function points(){
 
 function hint(){
   if(gamePaused())return 'Press SPACE or tap the overlay to start / resume.';
-  if(mode==='free')return handActive?'Watch the shot meter — extend your arm when the bar hits GREEN! SPACE pauses.':'Hold SHOOT, court, or ENTER and release when the bar is in GREEN! SPACE pauses.';
+  if(mode==='free')return handActive?'Raise both arms to shoot. Lower them to play again. SPACE pauses.':'Hold SHOOT, court, or ENTER and release when the bar is in GREEN! SPACE pauses.';
   if(handActive)return 'Raise both arms and tilt them together. Left shoots A. Right shoots B.';
   return 'Aim with A/B or arrows. Press ENTER to shoot. SPACE pauses.';
 }
 
-function fire(){
+function fire(raisedArms=false){
   if(gamePaused()||(race.session&&!race.running)||phase!=='ready'||!$('modal').hidden||!$('raceModal').hidden||!$('confirmModal').hidden)return;
   const curQ=runQs[idx]||qs[0];
   let willScore=aim===curQ[3];
@@ -1168,7 +1255,7 @@ function fire(){
   let zone='';
   if(mode==='free'){
     ft.locked=true;
-    ft.lockedVal=ft.val;
+    ft.lockedVal=raisedArms?1:ft.val;
     ft.holding=false;
     $('hit').classList.remove('holding');
     zone=ftZone(ft.lockedVal);
@@ -1176,7 +1263,7 @@ function fire(){
     willScore=zone==='green';
     bounceSide=ft.lockedVal>=.5?1:-1;
   }
-  quizTimer.lastT=0;phase='shoot';armTilt.cancel();gesture.reset();poseAimValid=false;$('hit').disabled=true;update();
+  quizTimer.lastT=0;phase='shoot';armTilt.cancel();gesture.cancel();poseAimValid=false;$('hit').disabled=true;update();
   shot={
     x:mode==='quiz'?STARTX:640,
     y:STARTY,
@@ -1184,11 +1271,11 @@ function fire(){
     target:aim,
     willScore,
     bounceSide,
-    ftZone:zone,
+    raisedArms,ftZone:zone,
     start:performance.now(),
     crossed:false
   };
-  $('hint').textContent=mode==='free'?(willScore?'GREEN RELEASE! Ball in the air…':'Off the mark! Ball in the air…'):'Ball in the air…';
+  $('hint').textContent=mode==='free'&&!raisedArms?(willScore?'GREEN RELEASE! Ball in the air…':'Off the mark! Ball in the air…'):'Ball in the air…';
   ensureAudio();
 }
 
@@ -1213,7 +1300,10 @@ function impact(t){
   if(lastOK)playSwish(streak>=3);else playRimClank();
   const toast=$('toast');
   const z=shot?shot.ftZone:'';
-  if(mode==='free'){
+  if(shot?.raisedArms){
+    toast.textContent=streak>=3?`🔥 ON FIRE! +${gain} PTS`:`SWISH! +${gain} PTS`;
+    $('hint').textContent='Lower both arms for the next shot.';
+  }else if(mode==='free'){
     const missMsg=z==='low-near'?'ALMOST! AIM HIGHER INTO GREEN!':'TOO LOW! IN THE RED — CLANK!';
     toast.textContent=lastOK?(streak>=3?`🔥 GREEN ON FIRE! +${gain} PTS (${streak} STREAK)`:`GREEN RELEASE! SWISH! +${gain} PTS`):missMsg;
     $('hint').textContent=lastOK?'Perfect green release! Next shooter step up!':'Missed the green zone! Next shooter step up!';
@@ -1257,7 +1347,7 @@ function advance(){
 }
 
 function start(){
-  armTilt.reset();
+  armTilt.reset();gesture.reset();
   normalPaused=!race.session;normalHasStarted=false;normalPausedAt=performance.now();
   resetGesture();idx=score=streak=made=0;
   aim=handActive&&handDetected&&mode==='quiz'?handZone:0;
@@ -1294,7 +1384,7 @@ function pointer(e){
   setAim(X.reduce((b,v,i)=>Math.abs(x-v)<Math.abs(x-X[b])?i:b,0));
 }
 function startFreeHold(){
-  if(mode!=='free'||gamePaused()||phase!=='ready'||ft.locked||!$('modal').hidden||!$('raceModal').hidden||!$('confirmModal').hidden)return false;
+  if(mode!=='free'||handActive||gamePaused()||phase!=='ready'||ft.locked||!$('modal').hidden||!$('raceModal').hidden||!$('confirmModal').hidden)return false;
   ft.holding=true;
   $('hit').classList.add('holding');
   ensureAudio();
@@ -1326,7 +1416,7 @@ window.addEventListener('pointerup',()=>{if(ft.holding)releaseFreeHold()});
 window.addEventListener('pointercancel',()=>{if(ft.holding){ft.holding=false;$('hit').classList.remove('holding')}});
 $('hit').addEventListener('click',e=>{
   if(mode==='free'){
-    if(e.detail===0)fire();
+    if(!handActive&&e.detail===0)fire();
     return;
   }
   fire();
@@ -1493,64 +1583,37 @@ $('save').addEventListener('click',async()=>{
   selectMode('quiz');
 });
 
-// Free Shoot keeps its existing one-arm, timed release.
+// Free Shoot uses a short confirmation across frames, with no timed release.
+// Keep the latch through pauses, tracking gaps and the shot animation.
 function createFreeShotGesture(){
-  const cfg={bendMax:122,freePrepMs:130};
-  const states=new Map();
-  let selected=null,lastSeen=0;
-  const reset=()=>{states.clear();selected=null;lastSeen=0};
-
-  function step(p,now,aspect=4/3){
-    const good=i=>p?.[i]&&Number.isFinite(p[i].x)&&Number.isFinite(p[i].y)&&(p[i].visibility??1)>=.55;
-    if(!good(11)||!good(12)){reset();return {state:'search'}}
-    if(lastSeen&&now-lastSeen>450)reset();lastSeen=now;
-    const xy=i=>({x:(1-p[i].x)*aspect,y:p[i].y}),a=xy(11),b=xy(12),cx=(a.x+b.x)/2,cy=(a.y+b.y)/2;
-    const scale=Math.max(.09,Math.hypot(a.x-b.x,a.y-b.y));
-    const candidates=[];
-    for(const ids of [[11,13,15],[12,14,16]]){
-      const id=ids[0];
-      if(!ids.every(good)){
-        const prev=states.get(id);
-        if(!prev?.armed||now-(prev.seen??0)>300)states.delete(id);
-        continue;
-      }
-      const [s,e,w]=ids.map(xy),u={x:s.x-e.x,y:s.y-e.y},v={x:w.x-e.x,y:w.y-e.y};
-      const angle=Math.acos(Math.max(-1,Math.min(1,(u.x*v.x+u.y*v.y)/(Math.hypot(u.x,u.y)*Math.hypot(v.x,v.y)||1))))*180/Math.PI;
-      const x=(w.x-cx)/scale,y=(w.y-cy)/scale,zone=0;
-      const bent=angle>=35&&angle<=cfg.bendMax&&w.y<=s.y+.20*scale&&w.y<e.y-.04*scale;
-      const eligible=bent;
-      const st=states.get(id)||{prep:null,armed:null};st.seen=now;states.set(id,st);
-      const push=(state,z,quality=0)=>candidates.push({state,zone:z,arm:id,quality});
-
-      if(st.armed){
-        const ar=st.armed,dx=x-ar.x,dy=ar.y-y;
-        const extended=(angle>=126&&angle-ar.angle>=16&&(dy>=.04||Math.abs(dx)>=.10))||dy>=.14;
-        if(extended){push('shoot',0,angle-ar.angle+dy*40);continue}
-        if(w.y<=s.y+.32*scale&&dy>=-.30){ar.time=now;push('ready',0,122-angle);continue}
-        st.armed=null;st.prep=null;
-      }
-
-      if(eligible){
-        if(!st.prep||st.prep.zone!==zone){st.prep={zone,since:now};st.armed=null}
-        const needMs=cfg.freePrepMs;
-        if(now-st.prep.since>=needMs){
-          const ar=st.armed;
-          if(!ar||angle<ar.angle-5||(Math.abs(angle-ar.angle)<8&&Math.hypot(x-ar.x,y-ar.y)<.09))st.armed={zone,angle,x,y,time:now};
-          push('ready',zone,122-angle);continue;
-        }
-        push('prepare',zone,122-angle);continue;
-      }
-      st.prep=null;st.armed=null;push('bend',undefined);
+  let blocked=false,upSince=null,downSince=null,last=-Infinity;
+  function cancel(){upSince=downSince=null;last=-Infinity}
+  function reset(){cancel();blocked=false}
+  function step(p,now,aspect=4/3,live=true){
+    const visible=i=>p?.[i]&&Number.isFinite(p[i].x)&&Number.isFinite(p[i].y)&&(p[i].visibility??1)>=.5;
+    if(![11,12,15,16].every(visible)){cancel();return {state:'show'}}
+    if(now-last>320||now<last)cancel();
+    last=now;
+    const width=Math.hypot((p[11].x-p[12].x)*aspect,p[11].y-p[12].y);
+    if(!(width>.07)){cancel();return {state:'show'}}
+    const shoulders=(p[11].y+p[12].y)/2;
+    // Estimate forehead level even when a hand briefly hides the face.
+    const head=visible(0)?Math.min(.68,Math.max(.42,(shoulders-p[0].y)/width+.14)):.55;
+    const a=(shoulders-p[15].y)/width,b=(shoulders-p[16].y)/width;
+    if(blocked){
+      if(Math.max(a,b)<head-.17){
+        if(downSince===null)downSince=now;
+        if(now-downSince>=75)reset();
+      }else downSince=null;
+      return {state:blocked?'lower':'raise'};
     }
-
-    if(!candidates.length){reset();return {state:'search'}}
-    const priority={shoot:3,ready:2,prepare:1,bend:0};
-    candidates.sort((a,b)=>priority[b.state]-priority[a.state]||Number(b.arm===selected)-Number(a.arm===selected)||b.quality-a.quality);
-    const best=candidates[0];selected=best.state==='bend'?null:best.arm;
-    if(best.state==='shoot')reset();
-    return best;
+    if(!live||Math.min(a,b)<head){upSince=null;return {state:'raise'}}
+    if(upSince===null)upSince=now;
+    if(now-upSince<80)return {state:'ready'};
+    blocked=true;upSince=null;
+    return {state:'shoot'};
   }
-  return {step,reset};
+  return {step,cancel,reset};
 }
 
 // Read left/right as seen in the mirrored preview. Measure each arm separately
@@ -1619,9 +1682,10 @@ function processGesture(p,now){
   const live=!gamePaused()&&phase==='ready'&&$('modal').hidden&&$('raceModal').hidden&&$('confirmModal').hidden&&$('homeMenu').hidden;
   const rawAsp=($('video').videoWidth||320)/($('video').videoHeight||240);
   const aspect=frontLock.lastCrop?rawAsp*frontLock.cropW:rawAsp;
+  const lift=mode==='free'?gesture.step(p,now,aspect,live):null;
   const tilt=mode==='free'?null:armTilt.step(p,now,aspect,live);
   if(!live){
-    gesture.reset();poseAimValid=false;
+    poseAimValid=false;
     sensorState('detected',gamePaused()?'SPACE TO PLAY':phase==='shoot'?'SHOT':phase==='feedback'?'GET READY':'PLAYER DETECTED');
     update();return;
   }
@@ -1638,15 +1702,11 @@ function processGesture(p,now){
     if(phase==='ready')$('hint').textContent=tilt.state==='center'?'Center or lower both arms for the next shot.':hint();
     update();return;
   }
-  const result=gesture.step(p,now,aspect);
-  poseAimValid=result.state==='ready'||result.state==='shoot';
-  if(result.zone!==undefined){handZone=0;setAim(0)}
-  if(result.state==='shoot'){fire();sensorState('detected','✓ SHOT RELEASED • HOOP')}
-  else if(result.state==='ready')sensorState('detected','✓ HOOP READY • EXTEND ARM');
-  else if(result.state==='prepare')sensorState('detected','HOLD BENT ARM');
-  else if(result.state==='search')sensorState('searching','SHOW BOTH SHOULDERS');
-  else sensorState('detected','BEND ARM');
-  if(phase==='ready')$('hint').textContent=poseAimValid?'GREEN = READY. Extend your arm upward to shoot.':'Bend your arm like holding a ball.';
+  poseAimValid=lift.state==='ready'||lift.state==='shoot';
+  if(lift.state==='shoot')fire(true);
+  const cue={show:'SHOW BOTH HANDS',raise:'RAISE BOTH ARMS',ready:'✓ READY',shoot:'✓ SHOT',lower:'LOWER BOTH ARMS'};
+  sensorState('detected',cue[lift.state]);
+  if(phase==='ready')$('hint').textContent=lift.state==='lower'?'Lower both arms before the next shot.':hint();
   update();
 }
 
@@ -1654,9 +1714,7 @@ function processGesture(p,now){
 const frontLock={
   enabled:true,
   // Give both hands room to move. Apply the front lock to the torso.
-  get cropX(){return mode==='free' ? .20 : .05},
-  get cropW(){return mode==='free' ? .60 : .90},
-  get minShoulder(){return mode==='free' ? .18 : .12},
+  cropX:.05, cropW:.90, minShoulder:.12,
   player:null,    // {cx, cy, sw, lastSeen}
   lastCrop:false
 };
@@ -1689,7 +1747,7 @@ function acceptFrontPlayer(h,now){
     frontLock.player=null;
   }
   // Ignore anyone standing too far back or hugging extreme edges
-  const margin=mode==='free' ? .12 : .24;
+  const margin=.24;
   if(sw<frontLock.minShoulder||cx<margin||cx>1-margin)return false;
   if(!frontLock.player){
     frontLock.player={cx,cy,sw,lastSeen:now};
@@ -1739,10 +1797,10 @@ function showHand(p){
   lc.clearRect(0,0,320,240);
   if(!courtView)drawFrontZoneOverlay(!!frontLock.player);
   lc.strokeStyle=poseAimValid?'#39ff78':'#ffc64f';lc.fillStyle=lc.strokeStyle;lc.lineWidth=3;lc.shadowColor=lc.strokeStyle;lc.shadowBlur=5;
-  const valid=i=>p[i]&&(p[i].visibility??1)>=(mode==='free' ? .55 : .50);
+  const valid=i=>p[i]&&(p[i].visibility??1)>=.50;
   // Map cropped coordinates back onto the full mirrored 320x240 preview
   const mapX=nx=>frontLock.lastCrop?(1-(frontLock.cropX+nx*frontLock.cropW))*320:(1-nx)*320;
-  const links=courtView?(mode==='free'?[]:[[13,15],[14,16]]):[[11,12],[11,13],[13,15],[12,14],[14,16]];
+  const links=courtView?[[13,15],[14,16]]:[[11,12],[11,13],[13,15],[12,14],[14,16]];
   for(const [i,j] of links){
     if(!valid(i)||!valid(j))continue;
     lc.beginPath();lc.moveTo(mapX(p[i].x),p[i].y*240);lc.lineTo(mapX(p[j].x),p[j].y*240);lc.stroke();
@@ -1758,60 +1816,23 @@ function loadScript(src){
   })
 }
 function stopCamera(){
-  armTilt.reset();
+  armTilt.reset();gesture.reset();
   cameraToken++;handActive=false;handBusy=false;cancelAnimationFrame(rafHand);
   if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
   if(tracker){const old=tracker;tracker=null;Promise.resolve(old.close()).catch(()=>{})}
   $('video').srcObject=null;clearTimeout(detectionTimer);$('video').hidden=true;$('camIdle').hidden=false;
   resetFrontLock();
   sensorState('off','CAMERA OFF');setIcon('camera','cameraoff','Turn camera on',false);
-  $('hint').textContent=hint();resetGesture();update();
+  $('hint').textContent=hint();resetGesture();if(mode==='free'){render();if(gamePaused())paintGame(performance.now())}else update();
 }
-// Pixel motion cannot distinguish one arm from two. Use it only for Free Shoot.
-function startMotionFallback(token){
-  clearTimeout(detectionTimer);
-  resetGesture();
-  function poseUnavailable(){
-    stopCamera();
-    sensorState('error','CONNECT & RETRY');
-    const msg='Connect to the internet and turn the camera on again for two-arm play. Or use A/B and Enter.';
-    $('status').textContent=msg;$('hint').textContent=msg;
-  }
-  if(mode!=='free'){poseUnavailable();return}
-  const mc=document.createElement('canvas');mc.width=64;mc.height=48;
-  const mctx=mc.getContext('2d',{willReadFrequently:true});
-  let prev=null,coolUntil=0;
-  handActive=true;handBusy=false;setIcon('camera','camera','Turn camera off',true);
-  sensorState('detected','MOTION READY');
-  $('status').textContent='Motion mode for Free Shoot';
-  $('hint').textContent='Raise your hand in the box when the bar hits green.';
-  function mLoop(){
-    if(!handActive||token!==cameraToken)return;
-    if(mode!=='free'){stopCamera();camera();return}
-    const vid=$('video');
-    if(vid.readyState>=2){
-      mctx.drawImage(vid,0,0,64,48);
-      const data=mctx.getImageData(0,0,64,48).data;
-      let total=0;
-      const margin=frontLock.enabled?Math.floor(64*frontLock.cropX):4;
-      if(prev&&!gamePaused()&&phase==='ready'&&$('modal').hidden&&$('raceModal').hidden&&$('confirmModal').hidden){
-        for(let y=4;y<24;y++)for(let x=margin;x<64-margin;x++){
-          const i=(y*64+x)*4;
-          if(Math.abs(data[i]-prev[i])+Math.abs(data[i+1]-prev[i+1])+Math.abs(data[i+2]-prev[i+2])>85)total++;
-        }
-        const now=performance.now();
-        if(now>coolUntil&&total>(frontLock.enabled?24:34)){
-          coolUntil=now+900;fire();sensorState('detected','✓ MOTION SHOT RELEASED!');
-        }
-      }
-      lc.clearRect(0,0,320,240);drawFrontZoneOverlay(true);
-      lc.strokeStyle=total>15?'#4dff9b':'rgba(77,255,155,.55)';lc.lineWidth=3;
-      lc.strokeRect(frontLock.enabled?70:14,32,frontLock.enabled?180:292,96);
-      prev=data;
-    }
-    rafHand=requestAnimationFrame(mLoop);
-  }
-  mLoop();
+// Pixel motion alone cannot verify two arms.
+function poseUnavailable(token){
+  if(token!==cameraToken)return;
+  stopCamera();
+  sensorState('error','CONNECT & RETRY');
+  const manual=mode==='free'?'Hold Enter and release in green.':'Use A/B and Enter.';
+  const msg='Connect to the internet and turn the camera on again for two-arm play. '+manual;
+  $('status').textContent=msg;$('hint').textContent=msg;
 }
 async function camera(){
   if(handActive||handBusy){stopCamera();return}
@@ -1844,14 +1865,14 @@ async function camera(){
       tracker.onResults(r=>{
         clearTimeout(pendingModel);
         if(token!==cameraToken||!tracker||sentMode!==mode||sentLock!==frontLock.enabled)return;
-        if(mode!=='free'&&!sentLive&&phase==='ready'&&!gamePaused()){armTilt.cancel();return}
+        if(!sentLive&&phase==='ready'&&!gamePaused()){armTilt.cancel();gesture.cancel();return}
         const h=r.poseLandmarks,now=performance.now();clearTimeout(detectionTimer);
         if(!h){
           if(frontLock.player&&now-frontLock.player.lastSeen>1100)resetFrontLock();
           sensorState('searching',frontLock.enabled?'STEP INTO CENTER FRONT BOX':'STEP BACK • SHOW UPPER BODY');resetGesture();update();return;
         }
         if(!acceptFrontPlayer(h,now)){
-          armTilt.cancel();poseAimValid=false;update();
+          armTilt.cancel();gesture.cancel();poseAimValid=false;update();
           // Ignore background or side bystanders without breaking active lock immediately
           if(frontLock.player&&now-frontLock.player.lastSeen<=1100){
             sensorState('searching','🔒 WAITING FOR FRONT PLAYER');
@@ -1866,12 +1887,16 @@ async function camera(){
         if($('camBox').dataset.state==='detected')showHand(h);
       });
       handActive=true;handBusy=false;setIcon('camera','camera','Turn camera off',true);
+      if(mode==='free'){
+        ft.holding=false;$('hit').classList.remove('holding');render();
+        if(gamePaused())paintGame(performance.now());
+      }
       sensorState('searching',frontLock.enabled?'STEP INTO CENTER FRONT BOX':'STEP BACK • SHOW UPPER BODY');$('hint').textContent=hint();
       let lastTime=-1;
       // A stalled model should not leave the camera waiting forever.
       pendingModel=setTimeout(()=>{
         if(token!==cameraToken||!tracker)return;
-        const old=tracker;tracker=null;startMotionFallback(token);
+        const old=tracker;tracker=null;poseUnavailable(token);
         Promise.resolve().then(()=>old.close()).catch(()=>{});
       },18000);
       async function loop(){
@@ -1885,7 +1910,7 @@ async function camera(){
             // Physically crop center corridor so people on the sides are invisible to Pose
             const sx=Math.round(vid.videoWidth*frontLock.cropX);
             const sw=Math.round(vid.videoWidth*frontLock.cropW);
-            const outputW=mode==='free'?384:Math.round(sw*360/vid.videoHeight);
+            const outputW=Math.round(sw*360/vid.videoHeight);
             if(poseCanvas.width!==outputW)poseCanvas.width=outputW;
             poseCtx.drawImage(vid,sx,0,sw,vid.videoHeight,0,0,poseCanvas.width,poseCanvas.height);
             frontLock.lastCrop=true;
@@ -1897,7 +1922,7 @@ async function camera(){
         }
         catch{
           clearTimeout(pendingModel);
-          if(token===cameraToken&&tracker){tracker=null;startMotionFallback(token)}
+          if(token===cameraToken&&tracker)poseUnavailable(token);
           return;
         }
         rafHand=requestAnimationFrame(loop);
@@ -1906,7 +1931,7 @@ async function camera(){
     }catch{
       if(token!==cameraToken)return;
       tracker=null;
-      startMotionFallback(token);
+      poseUnavailable(token);
     }
   }catch(e){
     if(token!==cameraToken)return;
@@ -1974,7 +1999,7 @@ function openHomePanel(panel){
   $('homeLanding').hidden=panel!=='landing';
   $('homeSelect').hidden=panel!=='modes';
   $('homeSettings').hidden=panel!=='settings';
-  const target=panel==='modes'?$('homeSelect').querySelector('button'):panel==='settings'?$('updateGame'):$('homeStart');
+  const target=panel==='modes'?$('homeSelect').querySelector('button'):panel==='settings'?$('homeSettings').querySelector('input[name=theme]:checked'):$('homeStart');
   target.focus({preventScroll:true});
 }
 $('homeStart').addEventListener('click',()=>openHomePanel('modes'));
